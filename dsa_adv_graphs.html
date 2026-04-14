@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DSA Visual Lab — Advanced Graphs</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+    :root {
+      --bg: #0a0c10;
+      --surface: #111318;
+      --panel: #161a22;
+      --border: #252a35;
+      --accent: #60a5fa; /* Blue for Graphs */
+      --green: #39d98a;
+      --red: #ff4d6d;
+      --yellow: #ffd166;
+      --text: #e8eaf0;
+      --muted: #6b7280;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; min-height: 100vh; overflow: hidden; }
+    
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: linear-gradient(rgba(96,165,250,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(96,165,250,.03) 1px, transparent 1px);
+      background-size: 40px 40px; pointer-events: none; z-index: 0;
+    }
+
+    header {
+      position: relative; z-index: 10;
+      padding: 2rem 2.5rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(180deg, rgba(96,165,250,.04) 0%, transparent 100%);
+    }
+    .badge { background: var(--accent); color: var(--bg); font-family: 'JetBrains Mono', monospace; font-size: .7rem; font-weight: 700; padding: .35rem .75rem; border-radius: 4px; }
+    header h1 { font-size: 2rem; font-weight: 800; }
+    header h1 span { color: var(--accent); }
+
+    .dashboard-btn {
+      background: var(--panel); border: 1px solid var(--border);
+      color: var(--text); padding: 0.8rem 1.5rem; border-radius: 8px;
+      text-decoration: none; font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem; font-weight: 700; transition: all 0.3s;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .dashboard-btn:hover { border-color: var(--accent); background: rgba(96,165,250,0.1); color: var(--accent); }
+
+    .layout { display: grid; grid-template-columns: 340px 1fr; height: calc(100vh - 90px); }
+    .sidebar { border-right: 1px solid var(--border); height: calc(100vh - 90px); overflow-y: auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; background: var(--surface); }
+
+    .concept-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; }
+    .concept-card h3 { font-size: .9rem; font-weight: 700; color: var(--accent); margin-bottom: 0.75rem; }
+    .concept-card p { font-size: .8rem; color: #a1a1aa; line-height: 1.6; font-family: 'JetBrains Mono', monospace; }
+
+    .run-btn { background: var(--accent); color: var(--bg); border: none; padding: 1rem; border-radius: 6px; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-weight: 700; width: 100%; margin-top: 1rem; }
+
+    .stage { padding: 2rem; display: flex; flex-direction: column; gap: 2rem; align-items: center; justify-content: center; }
+    
+    .viz-area { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: 100%; height: 450px; position: relative; }
+    .node {
+        position: absolute; width: 50px; height: 50px;
+        background: var(--surface); border: 2px solid var(--border); border-radius: 50%;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        font-family: 'JetBrains Mono'; font-weight: 700; z-index: 10;
+        transition: all 0.3s;
+    }
+    .node .dist { font-size: 0.6rem; color: var(--muted); position: absolute; top: -20px; }
+    .node.visited { border-color: var(--green); color: var(--green); }
+    .node.active { border-color: var(--accent); box-shadow: 0 0 20px var(--accent); }
+    
+    .edge { position: absolute; background: var(--border); height: 2px; transform-origin: 0 0; z-index: 5; }
+    .edge.highlight { background: var(--accent); height: 3px; box-shadow: 0 0 10px var(--accent); }
+    .edge-weight { 
+        position: absolute; font-family: 'JetBrains Mono'; font-size: 0.7rem; color: var(--muted); 
+        background: var(--bg); padding: 2px 4px; border-radius: 4px; z-index: 11;
+    }
+
+    .log-area { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; width: 100%; max-width: 600px; }
+    #step-log { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex; align-items:center; gap:1.5rem">
+    <span class="badge">ADVANCE 07</span>
+    <div>
+      <h1>⚡ <span>Advanced Graphs</span> — Dijkstra's</h1>
+      <p style="color:var(--muted); font-family:monospace; font-size:0.8rem">Weighted Shortest Path Solver</p>
+    </div>
+  </div>
+  <a href="index.html" class="dashboard-btn">← BACK TO DASHBOARD</a>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="concept-card">
+      <h3>📘 Dijkstra's Algorithm</h3>
+      <p>Used for finding the shortest paths between nodes in a <strong>weighted graph</strong>. It is a <strong style="color:var(--accent)">Greedy</strong> algorithm that uses a priority queue.</p>
+    </div>
+
+    <div class="concept-card" style="border-color:var(--yellow); background:rgba(255,209,102,0.05)">
+        <h3 style="color:var(--yellow)">🎯 Optimal Choice</h3>
+        <p style="font-size:0.75rem">At each step, visit the unvisited node with the <em>smallest known distance</em> from the source.</p>
+    </div>
+
+    <button class="run-btn" onclick="startDijkstra()">FIND SHORTEST PATHS</button>
+    <button onclick="location.reload()" style="background:transparent; border:1px solid var(--border); color:var(--muted); padding:0.8rem; margin-top:0.5rem; border-radius:6px; cursor:pointer; font-family:monospace; width:100%">RESET</button>
+  </aside>
+
+  <main class="stage">
+    <div class="viz-area" id="canvas">
+        <!-- Nodes & Edges -->
+    </div>
+
+    <div class="log-area">
+        <h4>// Path Log</h4>
+        <div id="step-log">Calculating distance from A to all nodes...</div>
+    </div>
+  </main>
+</div>
+
+<script>
+  const nodes = [
+    { id: 'A', x: 50, y: 150 },
+    { id: 'B', x: 200, y: 50 },
+    { id: 'C', x: 200, y: 250 },
+    { id: 'D', x: 400, y: 150 },
+    { id: 'E', x: 550, y: 50 }
+  ];
+  const edges = [
+    { from: 'A', to: 'B', w: 4 },
+    { from: 'A', to: 'C', w: 2 },
+    { from: 'B', to: 'C', w: 5 },
+    { from: 'B', to: 'D', w: 10 },
+    { from: 'C', to: 'D', w: 3 },
+    { from: 'D', to: 'E', w: 2 }
+  ];
+
+  let animating = false;
+
+  function init() {
+    const canvas = document.getElementById('canvas');
+    canvas.innerHTML = '';
+    
+    edges.forEach((e, idx) => {
+        const n1 = nodes.find(n => n.id === e.from);
+        const n2 = nodes.find(n => n.id === e.to);
+        const x1 = n1.x+25, y1 = n1.y+25, x2 = n2.x+25, y2 = n2.y+25;
+        
+        const len = Math.sqrt((x2-x1)**2 + (y2-y1)**2);
+        const ang = Math.atan2(y2-y1, x2-x1) * 180 / Math.PI;
+        
+        const line = document.createElement('div');
+        line.className = 'edge';
+        line.id = `edge-${e.from}-${e.to}`;
+        line.style.width = `${len}px`;
+        line.style.left = `${x1}px`;
+        line.style.top = `${y1}px`;
+        line.style.transform = `rotate(${ang}deg)`;
+        canvas.appendChild(line);
+
+        const wLabel = document.createElement('div');
+        wLabel.className = 'edge-weight';
+        wLabel.style.left = `${(x1+x2)/2}px`;
+        wLabel.style.top = `${(y1+y2)/2}px`;
+        wLabel.textContent = e.w;
+        canvas.appendChild(wLabel);
+    });
+
+    nodes.forEach(n => {
+        const el = document.createElement('div');
+        el.className = 'node';
+        el.id = `node-${n.id}`;
+        el.style.left = `${n.x}px`;
+        el.style.top = `${n.y}px`;
+        el.innerHTML = `<span class="dist" id="dist-${n.id}">∞</span>${n.id}`;
+        canvas.appendChild(el);
+    });
+  }
+
+  const delay = ms => new Promise(r => setTimeout(r, 1000));
+
+  async function startDijkstra() {
+    if(animating) return;
+    animating = true;
+    
+    let distances = { A: 0, B: Infinity, C: Infinity, D: Infinity, E: Infinity };
+    let visited = new Set();
+    let unvisited = ['A', 'B', 'C', 'D', 'E'];
+    document.getElementById('dist-A').textContent = '0';
+
+    while(unvisited.length > 0) {
+        unvisited.sort((a,b) => distances[a] - distances[b]);
+        let currId = unvisited.shift();
+        if(distances[currId] === Infinity) break;
+
+        const currEl = document.getElementById(`node-${currId}`);
+        currEl.classList.add('active');
+        document.getElementById('step-log').innerHTML = `Visiting node <strong>${currId}</strong>. Current min distance: <strong>${distances[currId]}</strong>`;
+        await delay();
+
+        const neighbors = edges.filter(e => e.from === currId || e.to === currId);
+        for(let e of neighbors) {
+            let neighborId = e.from === currId ? e.to : e.from;
+            if(visited.has(neighborId)) continue;
+
+            const edgeEl = document.getElementById(`edge-${currId}-${neighborId}`) || document.getElementById(`edge-${neighborId}-${currId}`);
+            edgeEl.classList.add('highlight');
+            
+            let newDist = distances[currId] + e.w;
+            document.getElementById('step-log').innerHTML = `Relaxing edge (${currId}-${neighborId}): ${distances[currId]} + ${e.w} = ${newDist}`;
+            await delay();
+
+            if(newDist < distances[neighborId]) {
+                distances[neighborId] = newDist;
+                document.getElementById(`dist-${neighborId}`).textContent = newDist;
+                document.getElementById(`dist-${neighborId}`).style.color = 'var(--green)';
+            }
+            edgeEl.classList.remove('highlight');
+        }
+
+        currEl.classList.remove('active');
+        currEl.classList.add('visited');
+        visited.add(currId);
+    }
+
+    document.getElementById('step-log').innerHTML = `<span style="color:var(--green)">✔ Dijkstra's complete. Shortest distances calculated.</span>`;
+    animating = false;
+  }
+
+  window.onload = init;
+</script>
+</body>
+</html>

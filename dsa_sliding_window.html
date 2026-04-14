@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DSA Visual Lab — Sliding Window</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+    :root {
+      --bg: #0a0c10;
+      --surface: #111318;
+      --panel: #161a22;
+      --border: #252a35;
+      --accent: #22d3ee; /* Cyan/Blue */
+      --green: #39d98a;
+      --red: #ff4d6d;
+      --yellow: #ffd166;
+      --text: #e8eaf0;
+      --muted: #6b7280;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: linear-gradient(rgba(34,211,238,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.03) 1px, transparent 1px);
+      background-size: 40px 40px; pointer-events: none; z-index: 0;
+    }
+
+    header {
+      position: relative; z-index: 10;
+      padding: 2rem 2.5rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(180deg, rgba(34,211,238,.04) 0%, transparent 100%);
+    }
+    .badge { background: var(--accent); color: var(--bg); font-family: 'JetBrains Mono', monospace; font-size: .7rem; font-weight: 700; padding: .35rem .75rem; border-radius: 4px; }
+    header h1 { font-size: 2rem; font-weight: 800; }
+    header h1 span { color: var(--accent); }
+
+    .dashboard-btn {
+      background: var(--panel); border: 1px solid var(--border);
+      color: var(--text); padding: 0.8rem 1.5rem; border-radius: 8px;
+      text-decoration: none; font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem; font-weight: 700; transition: all 0.3s;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .dashboard-btn:hover { border-color: var(--accent); background: rgba(34,211,238,0.1); color: var(--accent); }
+
+    .layout { display: grid; grid-template-columns: 340px 1fr; height: calc(100vh - 90px); }
+    .sidebar { border-right: 1px solid var(--border); height: calc(100vh - 90px); overflow-y: auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; background: var(--surface); }
+
+    .concept-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; transition: border-color 0.2s; }
+    .concept-card h3 { font-size: .9rem; font-weight: 700; color: var(--accent); margin-bottom: 0.75rem; }
+    .concept-card p { font-size: .8rem; color: #a1a1aa; line-height: 1.6; font-family: 'JetBrains Mono', monospace; }
+
+    .op-btn { background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: .7rem 1rem; border-radius: 6px; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: .8rem; text-align: left; width: 100%; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.6rem; }
+    .op-btn.active { border-color: var(--accent); background: rgba(34,211,238,.12); color: var(--accent); }
+
+    .section-title { font-size: .65rem; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 0.2rem; }
+    .run-btn { background: var(--accent); color: var(--bg); border: none; padding: 1rem; border-radius: 6px; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-weight: 700; width: 100%; margin-top: 1rem; }
+
+    .stage { padding: 2rem; overflow: auto; display: flex; flex-direction: column; gap: 2rem; }
+    
+    /* Sliding Window Grid */
+    .viz-container { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 3rem; min-height: 400px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    
+    .array-row { display: flex; gap: 8px; position: relative; }
+    .cell {
+        width: 65px; height: 80px; 
+        background: var(--surface); border: 2px solid var(--border);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        position: relative; transition: border-color 0.3s;
+    }
+    .cell-val { font-size: 1.5rem; font-weight: 700; font-family: 'JetBrains Mono'; }
+    .cell-idx { font-size: 0.6rem; color: var(--muted); position: absolute; bottom: 4px; right: 4px; }
+
+    /* The Window */
+    .window-box {
+        position: absolute;
+        height: 100px;
+        top: -10px;
+        background: rgba(34, 211, 238, 0.1);
+        border: 2px solid var(--accent);
+        border-radius: 8px;
+        transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 5;
+        box-shadow: 0 0 30px rgba(34, 211, 238, 0.2);
+    }
+
+    .complexity-view { margin-top: 2rem; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    .comp-card { background: var(--surface); border: 1px solid var(--border); padding: 1.5rem; border-radius: 10px; }
+    .comp-card h4 { font-family: 'JetBrains Mono'; color: var(--muted); font-size: 0.7rem; margin-bottom: 1rem; }
+    .comp-card .big-text { font-size: 1.5rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem; }
+
+    .log-area { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; width: 100%; }
+    #step-log { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex; align-items:center; gap:1.5rem">
+    <span class="badge">ADVANCE 04</span>
+    <div>
+      <h1>⚡ <span>Sliding Window</span> — Visual Lab</h1>
+      <p style="color:var(--muted); font-family:monospace; font-size:0.8rem">Optimizing Array & String Problems</p>
+    </div>
+  </div>
+  <a href="index.html" class="dashboard-btn">← BACK TO DASHBOARD</a>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="concept-card">
+      <h3>📘 Sliding Window Pattern</h3>
+      <p>A computational technique used to <strong style="color:var(--accent)">avoid unnecessary recomputation</strong> in array/string problems involving contiguous subarrays.</p>
+    </div>
+
+    <div class="concept-card" style="border-color: var(--yellow); background: rgba(255,209,102,0.05);">
+        <h3 style="color:var(--yellow)">🎯 The Problem</h3>
+        <p>Find the <strong>Maximum Sum</strong> of any contiguous subarray of size <strong>K=3</strong>.</p>
+    </div>
+
+    <div>
+      <p class="section-title">🎮 Operations</p>
+      <button class="op-btn active" id="btn-optimized" onclick="setMode('opt')">Sliding Window (O(N))</button>
+      <button class="op-btn" id="btn-naiva" onclick="setMode('naive')">Brute Force (O(N*K))</button>
+      
+      <button class="run-btn" onclick="runAlgorithm()">RUN VISUALIZATION</button>
+    </div>
+
+    <div class="concept-card">
+        <h3>💡 Pro Interview Tip</h3>
+        <p style="font-size:0.75rem">When asked for a "subarray" or "substring" property, always think: <em>"Can I solve this by sliding a window instead of nesting loops?"</em></p>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="viz-container">
+      <div class="array-row" id="array-row">
+        <!-- Cells -->
+        <div class="window-box" id="window" style="display:none"></div>
+      </div>
+      
+      <div class="complexity-view">
+          <div class="comp-card">
+              <h4>Current Window Sum</h4>
+              <div class="big-text" id="current-sum">0</div>
+          </div>
+          <div class="comp-card">
+              <h4>Max Sum Found</h4>
+              <div class="big-text" id="max-sum" style="color:var(--green)">0</div>
+          </div>
+      </div>
+    </div>
+
+    <div class="log-area">
+      <h4>// Process Log</h4>
+      <div id="step-log">Click RUN to start the visualization...</div>
+    </div>
+  </main>
+</div>
+
+<script>
+  let arr = [4, 2, 1, 7, 8, 1, 2, 8, 1, 0];
+  let k = 3;
+  let mode = 'opt';
+  let animating = false;
+
+  function initArray() {
+    const row = document.getElementById('array-row');
+    row.innerHTML = '<div class="window-box" id="window" style="display:none"></div>';
+    arr.forEach((val, i) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.id = `cell-${i}`;
+        cell.innerHTML = `<span class="cell-val">${val}</span><span class="cell-idx">${i}</span>`;
+        row.appendChild(cell);
+    });
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`btn-${m === 'opt' ? 'optimized' : 'naiva'}`).classList.add('active');
+  }
+
+  const delay = ms => new Promise(r => setTimeout(r, 800));
+
+  async function runAlgorithm() {
+    if(animating) return;
+    animating = true;
+    initArray();
+    const windowEl = document.getElementById('window');
+    const log = document.getElementById('step-log');
+    const sumEl = document.getElementById('current-sum');
+    const maxEl = document.getElementById('max-sum');
+    
+    let maxSum = 0;
+    let currentSum = 0;
+    maxEl.textContent = '0';
+    
+    windowEl.style.display = 'block';
+    windowEl.style.width = `${k * 73 - 8}px`; // 65 width + 8 gap
+
+    if(mode === 'opt') {
+        log.innerHTML = `Calculating first window (0 to ${k-1})...`;
+        for(let i=0; i<k; i++) {
+            currentSum += arr[i];
+            windowEl.style.left = `0px`;
+        }
+        sumEl.textContent = currentSum;
+        maxSum = currentSum;
+        maxEl.textContent = maxSum;
+        await delay();
+
+        for(let i=k; i<arr.length; i++) {
+            log.innerHTML = `Sliding: Subtracting ${arr[i-k]} (left), Adding ${arr[i]} (right).`;
+            currentSum = currentSum - arr[i-k] + arr[i];
+            windowEl.style.left = `${(i-k+1) * 73}px`;
+            
+            sumEl.textContent = currentSum;
+            if(currentSum > maxSum) {
+                maxSum = currentSum;
+                maxEl.textContent = maxSum;
+                log.innerHTML += ` <span style="color:var(--green)">New Max!</span>`;
+            }
+            await delay();
+        }
+    } else {
+        // Naive
+        for(let i=0; i <= arr.length - k; i++) {
+            currentSum = 0;
+            windowEl.style.left = `${i * 73}px`;
+            log.innerHTML = `Loop ${i}: Calculating sum of [${arr.slice(i, i+k).join(', ')}]...`;
+            
+            for(let j=i; j<i+k; j++) {
+                currentSum += arr[j];
+                sumEl.textContent = currentSum;
+                await new Promise(r => setTimeout(r, 200));
+            }
+            
+            if(currentSum > maxSum) {
+                maxSum = currentSum;
+                maxEl.textContent = maxSum;
+            }
+            await delay();
+        }
+    }
+
+    log.innerHTML = `Finished. Maximum Subarray Sum: <strong>${maxSum}</strong>`;
+    animating = false;
+  }
+
+  window.onload = initArray;
+</script>
+</body>
+</html>

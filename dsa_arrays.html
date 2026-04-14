@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DSA Visual Lab — Arrays</title>
+<style>
+  /* ─── Design System ─────────────────────────────── */
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+  :root {
+    --bg:        #0a0c10;
+    --surface:   #111318;
+    --panel:     #161a22;
+    --border:    #252a35;
+    --accent:    #00e5ff;
+    --accent2:   #ff6b35;
+    --accent3:   #a78bfa;
+    --green:     #39d98a;
+    --red:       #ff4d6d;
+    --yellow:    #ffd166;
+    --text:      #e8eaf0;
+    --muted:     #6b7280;
+    --cell-w:    64px;
+    --cell-h:    64px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── Header ─────────────────────────────────────── */
+  header {
+    position: relative; z-index: 10;
+    padding: 2rem 2.5rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: linear-gradient(180deg, rgba(0,229,255,.04) 0%, transparent 100%);
+  }
+  .dashboard-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.8rem 1.5rem;
+    border-radius: 8px;
+    text-decoration: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    position: relative;
+    z-index: 100;
+  }
+  .dashboard-btn:hover {
+    border-color: var(--accent);
+    background: rgba(0, 229, 255, 0.1);
+    color: var(--accent);
+    box-shadow: 0 0 20px rgba(0, 229, 255, 0.2);
+  }
+  .badge {
+    background: var(--accent);
+    color: var(--bg);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem; font-weight: 700;
+    padding: .35rem .75rem; border-radius: 4px;
+    letter-spacing: .1em;
+  }
+  header h1 { font-size: 2rem; font-weight: 800; letter-spacing: -.02em; }
+  header h1 span { color: var(--accent); }
+  .subtitle { font-family: 'JetBrains Mono', monospace; font-size: .8rem; color: var(--muted); margin-top: .25rem; }
+
+  /* ─── Layout ──────────────────────────────────────── */
+  .layout {
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 0;
+    height: calc(100vh - 90px);
+  }
+
+  /* ─── Sidebar ─────────────────────────────────────── */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    height: 100%;
+    overflow-y: auto;
+    padding: 1.5rem;
+    display: flex; flex-direction: column; gap: 1.5rem;
+    background: var(--surface);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .section-title {
+    font-size: .65rem; letter-spacing: .15em; text-transform: uppercase;
+    color: var(--muted); font-family: 'JetBrains Mono', monospace;
+    margin-bottom: .25rem;
+  }
+
+  /* ─── Concept Cards ───────────────────────────────── */
+  .concept-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .concept-card:hover { border-color: var(--accent); }
+  
+  .concept-card h3 {
+    font-size: .9rem; font-weight: 700; margin-bottom: 0.75rem;
+    color: var(--accent);
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .concept-card p, .concept-card li {
+    font-size: .8rem; color: #a1a1aa; line-height: 1.6;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .concept-card ul { padding-left: 1.1rem; }
+  .concept-card li { margin-bottom: .3rem; }
+
+  /* complexity table */
+  .complexity-table { width: 100%; border-collapse: collapse; font-size: .75rem; }
+  .complexity-table th {
+    background: rgba(0,229,255,.08);
+    color: var(--accent);
+    padding: .4rem .6rem; text-align: left;
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+    border-bottom: 1px solid var(--border);
+  }
+  .complexity-table td {
+    padding: .4rem .6rem; border-bottom: 1px solid rgba(255,255,255,.04);
+    font-family: 'JetBrains Mono', monospace; color: #9ca3af;
+  }
+  .o1 { color: var(--green) !important; }
+  .on { color: var(--yellow) !important; }
+
+  /* ─── Op Buttons ──────────────────────────────────── */
+  .op-buttons {
+    display: flex; flex-direction: column; gap: .5rem;
+  }
+  .op-btn {
+    background: var(--panel); border: 1px solid var(--border);
+    color: var(--text); padding: .6rem 1rem;
+    border-radius: 6px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: .8rem;
+    text-align: left; display: flex; align-items: center; gap: .6rem;
+    transition: all .2s;
+  }
+  .op-btn:hover  { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,.06); }
+  .op-btn.active { border-color: var(--accent); background: rgba(0,229,255,.12); color: var(--accent); }
+  .op-btn .dot   { width: 8px; height: 8px; border-radius: 50%; }
+
+  .input-row { display: flex; gap: .5rem; align-items: center; }
+  .num-input {
+    background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); padding: .5rem .75rem;
+    border-radius: 6px; width: 80px;
+    font-family: 'JetBrains Mono', monospace; font-size: .85rem;
+    outline: none;
+  }
+  .num-input:focus { border-color: var(--accent); }
+  .run-btn {
+    background: var(--accent); color: var(--bg);
+    border: none; padding: .5rem 1rem;
+    border-radius: 6px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: .8rem;
+    transition: opacity .2s;
+    flex: 1;
+  }
+  .run-btn:hover { opacity: .85; }
+  .run-btn.danger { background: var(--red); color: #fff; }
+  .run-btn.warn   { background: var(--yellow); color: var(--bg); }
+
+  /* ─── Main Stage ──────────────────────────────────── */
+  .stage {
+    padding: 2rem;
+    overflow-y: auto;
+    display: flex; flex-direction: column; gap: 2rem;
+  }
+
+  /* ─── Array Visualizer ────────────────────────────── */
+  .viz-area {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 2rem;
+  }
+  .viz-title {
+    font-size: .7rem; letter-spacing: .15em; text-transform: uppercase;
+    color: var(--muted); font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Memory layout labels */
+  .memory-bar {
+    display: flex; align-items: center; gap: .5rem;
+    margin-bottom: .5rem;
+  }
+  .mem-label {
+    font-family: 'JetBrains Mono', monospace; font-size: .65rem;
+    color: var(--muted); min-width: 80px;
+  }
+
+  /* Array cells container */
+  .array-wrap {
+    overflow-x: auto;
+    padding-bottom: .5rem;
+  }
+  .array-row {
+    display: flex; align-items: flex-start; gap: 0;
+    min-width: max-content;
+  }
+
+  /* Individual cell */
+  .cell {
+    width: var(--cell-w);
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+  }
+  .cell-box {
+    width: 56px; height: 56px;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.1rem; font-weight: 700;
+    background: var(--surface);
+    transition: all .4s cubic-bezier(.4,0,.2,1);
+    position: relative;
+    cursor: default;
+  }
+  .cell-index {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem; color: var(--muted);
+    margin-top: .35rem;
+  }
+  .cell-addr {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .55rem; color: rgba(107,114,128,.5);
+    margin-top: .1rem;
+  }
+
+  /* Cell state variants */
+  .cell-box.highlight  { border-color: var(--accent);  background: rgba(0,229,255,.15); color: var(--accent);  box-shadow: 0 0 16px rgba(0,229,255,.3); }
+  .cell-box.found      { border-color: var(--green);   background: rgba(57,217,138,.15); color: var(--green);   box-shadow: 0 0 16px rgba(57,217,138,.3); }
+  .cell-box.shifting   { border-color: var(--yellow);  background: rgba(255,209,102,.12); color: var(--yellow);  box-shadow: 0 0 12px rgba(255,209,102,.25); }
+  .cell-box.inserted   { border-color: var(--accent3); background: rgba(167,139,250,.15); color: var(--accent3); box-shadow: 0 0 16px rgba(167,139,250,.3); }
+  .cell-box.deleted    { border-color: var(--red);     background: rgba(255,77,109,.1);  color: var(--red);     box-shadow: 0 0 12px rgba(255,77,109,.2); opacity:.4; }
+  .cell-box.empty      { border-style: dashed; border-color: var(--border); color: var(--muted); }
+  .cell-box.comparing  { border-color: var(--yellow); background: rgba(255,209,102,.1); }
+  .cell-box.active     { border-color: var(--accent); }
+
+  /* pointer arrow below cell */
+  .pointer-label {
+    font-family: 'JetBrains Mono', monospace; font-size: .65rem;
+    color: var(--accent2); margin-top: .3rem; text-align: center;
+    opacity: 0; transition: opacity .3s;
+  }
+  .pointer-label.show { opacity: 1; }
+
+  /* ─── Step Log ────────────────────────────────────── */
+  .log-area {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.5rem;
+  }
+  .log-area h4 {
+    font-size: .7rem; letter-spacing: .15em; text-transform: uppercase;
+    color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 1rem;
+  }
+  #step-log {
+    max-height: 180px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: .4rem;
+  }
+  .log-entry {
+    font-family: 'JetBrains Mono', monospace; font-size: .78rem;
+    padding: .4rem .75rem; border-radius: 5px;
+    border-left: 3px solid var(--border);
+    background: var(--surface);
+    animation: fadeIn .3s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform: translateX(-8px); } to { opacity:1; transform: translateX(0); } }
+  .log-entry.info   { border-color: var(--accent);  color: #a5f3fc; }
+  .log-entry.ok     { border-color: var(--green);   color: var(--green); }
+  .log-entry.warn   { border-color: var(--yellow);  color: var(--yellow); }
+  .log-entry.err    { border-color: var(--red);     color: var(--red); }
+
+  /* ─── Dry Run Section ─────────────────────────────── */
+  .dry-run {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.5rem;
+  }
+  .dry-run h4 {
+    font-size: .7rem; letter-spacing: .15em; text-transform: uppercase;
+    color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 1rem;
+  }
+  .dry-steps { display: flex; flex-direction: column; gap: .5rem; }
+  .dry-step {
+    display: grid; grid-template-columns: 1fr 2fr;
+    gap: 1rem; align-items: center;
+    padding: .6rem 1rem; border-radius: 6px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace; font-size: .78rem;
+  }
+  .dry-step .step-op  { color: var(--accent2); font-weight: 700; }
+  .dry-step .step-res { color: #9ca3af; }
+  .dry-step.active    { border-color: var(--accent); background: rgba(0,229,255,.06); }
+  .dry-step .step-res span { color: var(--green); font-weight: 700; }
+
+  /* ─── Speed control ───────────────────────────────── */
+  .speed-row {
+    display: flex; align-items: center; gap: .75rem;
+    font-family: 'JetBrains Mono', monospace; font-size: .75rem; color: var(--muted);
+  }
+  input[type=range] { accent-color: var(--accent); flex: 1; cursor: pointer; }
+
+  /* ─── Scrollbar ───────────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  /* ─── Legend ──────────────────────────────────────── */
+  .legend {
+    display: flex; flex-wrap: wrap; gap: .5rem;
+    font-family: 'JetBrains Mono', monospace; font-size: .7rem;
+  }
+  .leg-item {
+    display: flex; align-items: center; gap: .35rem;
+    padding: .25rem .6rem; border-radius: 4px;
+    background: var(--surface); border: 1px solid var(--border);
+  }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* Reset btn */
+  .reset-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--muted); padding: .5rem 1rem;
+    border-radius: 6px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: .75rem;
+    transition: all .2s;
+  }
+  .reset-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* interview tip box */
+  .tip-box {
+    background: rgba(0,229,255,.05);
+    border: 1px solid rgba(0,229,255,.2);
+    border-radius: 8px; padding: .85rem 1rem;
+    font-family: 'JetBrains Mono', monospace; font-size: .75rem;
+    color: #7dd3fc; line-height: 1.6;
+  }
+  .tip-box strong { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex; align-items:center; gap:1.5rem">
+    <span class="badge">DSA 01</span>
+    <div>
+      <h1>⚡ <span>Arrays</span> — Visual Lab</h1>
+      <p class="subtitle">// Interview-Ready Interactive Visualization</p>
+    </div>
+  </div>
+  <a href="index.html" class="dashboard-btn">
+    <span>←</span> BACK TO DASHBOARD
+  </a>
+</header>
+
+<div class="layout">
+
+  <!-- ── SIDEBAR ──────────────────────────────────────── -->
+  <aside class="sidebar">
+
+    <div class="concept-card">
+      <h3>📘 What is an Array?</h3>
+      <p>A <strong style="color:var(--accent)">contiguous block of memory</strong> storing elements of the same type, accessed via a zero-based index.</p>
+      <br>
+      <p style="color:var(--accent3)">⚡ Key insight: O(1) access because:</p>
+      <p style="margin-top:.4rem">address = base + (index × size)</p>
+    </div>
+
+    <div class="concept-card">
+      <h3>⏱ Time Complexity</h3>
+      <table class="complexity-table">
+        <thead><tr><th>Operation</th><th>Time</th></tr></thead>
+        <tbody>
+          <tr><td>Access by index</td><td class="o1">O(1)</td></tr>
+          <tr><td>Search (unsorted)</td><td class="on">O(n)</td></tr>
+          <tr><td>Insert at end</td><td class="o1">O(1)*</td></tr>
+          <tr><td>Insert at middle</td><td class="on">O(n)</td></tr>
+          <tr><td>Delete at middle</td><td class="on">O(n)</td></tr>
+          <tr><td>Delete at end</td><td class="o1">O(1)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <p class="section-title">🎮 Choose Operation</p>
+      <div class="op-buttons">
+        <button class="op-btn active" onclick="setOp('access')" id="btn-access">
+          <span class="dot" style="background:var(--accent)"></span>Access by Index
+        </button>
+        <button class="op-btn" onclick="setOp('search')" id="btn-search">
+          <span class="dot" style="background:var(--yellow)"></span>Linear Search
+        </button>
+        <button class="op-btn" onclick="setOp('insert')" id="btn-insert">
+          <span class="dot" style="background:var(--accent3)"></span>Insert at Position
+        </button>
+        <button class="op-btn" onclick="setOp('delete')" id="btn-delete">
+          <span class="dot" style="background:var(--red)"></span>Delete at Position
+        </button>
+        <button class="op-btn" onclick="setOp('minmax')" id="btn-minmax">
+          <span class="dot" style="background:var(--green)"></span>Find Min/Max
+        </button>
+      </div>
+    </div>
+
+    <!-- Dynamic input area -->
+    <div id="op-controls"></div>
+
+    <div>
+      <p class="section-title">⚙ Speed</p>
+      <div class="speed-row">
+        <span>Slow</span>
+        <input type="range" id="speed" min="200" max="1500" value="700" step="100">
+        <span>Fast</span>
+      </div>
+    </div>
+
+    <button class="reset-btn" onclick="resetAll()">↺ Reset Array</button>
+
+    <div class="concept-card" style="border-color: var(--accent2); background: rgba(255,107,53,0.05);">
+      <h3 style="color:var(--accent2)">🎓 Interview Playbook</h3>
+      <div style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:#d1d5db; line-height:1.5">
+        <p><strong>What:</strong> A contiguous block of memory. Elements are accessed via <code>index * size</code> offset.</p>
+        <br>
+        <p><strong>Why:</strong> High performance for <strong>random access</strong> (O(1)). Best for CPU cache (Spatial Locality).</p>
+        <br>
+        <p><strong>When:</strong> Use when size is known/static and you need fast indexing. <em>Avoid</em> when frequent insertions/deletions are needed at the start.</p>
+      </div>
+    </div>
+
+    <div class="tip-box">
+      <strong>💡 Interview Tip:</strong><br>
+      Always mention <em>cache locality</em> — arrays benefit from CPU cache because data is contiguous in memory, unlike linked lists.
+    </div>
+  </aside>
+
+  <!-- ── MAIN STAGE ──────────────────────────────────── -->
+  <main class="stage">
+
+    <!-- Legend -->
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:var(--accent)"></div>Accessed</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--yellow)"></div>Scanning</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div>Found / Done</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--accent3)"></div>Inserted</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--red)"></div>Deleted</div>
+    </div>
+
+    <!-- Array Visualizer -->
+    <div class="viz-area">
+      <p class="viz-title">// Memory Layout — Array State</p>
+
+      <!-- address row -->
+      <div class="memory-bar">
+        <span class="mem-label">Memory:</span>
+        <div id="addr-row" style="display:flex;gap:0;min-width:max-content"></div>
+      </div>
+
+      <!-- main array row -->
+      <div class="array-wrap">
+        <div class="array-row" id="array-display"></div>
+      </div>
+
+      <!-- pointer indicator -->
+      <div style="margin-top:1rem;min-height:1.5rem">
+        <span id="pointer-msg" style="font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--accent2)"></span>
+      </div>
+    </div>
+
+    <!-- Step Log -->
+    <div class="log-area">
+      <h4>// Step-by-Step Log</h4>
+      <div id="step-log">
+        <div class="log-entry info">▶  Select an operation from the sidebar and hit RUN</div>
+      </div>
+    </div>
+
+    <!-- Dry Run Example -->
+    <div class="dry-run">
+      <h4>// 🎯 Dry Run — <span id="dry-run-title">Access arr[3]</span></h4>
+      <div class="dry-steps" id="dry-steps"></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════ */
+let arr = [15, 42, 8, 73, 26, 91, 5, 60];   // Initial array
+const BASE_ADDR = 1000;                        // Simulated base memory address
+const ELEM_SIZE = 4;                           // Each int = 4 bytes
+let currentOp = 'access';
+let animating = false;
+
+/* ═══════════════════════════════════════════════════════
+   RENDER HELPERS
+═══════════════════════════════════════════════════════ */
+
+/* Render the full array + address row */
+function renderArray(states = {}) {
+  // states: { index: 'highlight'|'found'|'shifting'|'inserted'|'deleted'|'comparing'|'active'|'ok' }
+  const display = document.getElementById('array-display');
+  const addrRow = document.getElementById('addr-row');
+  display.innerHTML = '';
+  addrRow.innerHTML = '';
+
+  arr.forEach((val, i) => {
+    const state = states[i] || '';
+    const addr = BASE_ADDR + i * ELEM_SIZE;
+
+    // Address label
+    const addrEl = document.createElement('div');
+    addrEl.style.cssText = `width:64px;font-family:'JetBrains Mono',monospace;
+      font-size:.55rem;color:rgba(107,114,128,.5);text-align:center;`;
+    addrEl.textContent = `0x${addr.toString(16).toUpperCase()}`;
+    addrRow.appendChild(addrEl);
+
+    // Cell
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.innerHTML = `
+      <div class="cell-box ${state}" id="cell-${i}">${val === null ? '—' : val}</div>
+      <div class="cell-index">[${i}]</div>
+    `;
+    display.appendChild(cell);
+  });
+}
+
+/* Delay helper */
+const delay = ms => new Promise(r => setTimeout(r, ms));
+const getSpeed = () => parseInt(document.getElementById('speed').value);
+
+/* Log a step */
+function log(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `log-entry ${type}`;
+  el.textContent = msg;
+  const log = document.getElementById('step-log');
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+}
+function clearLog() { document.getElementById('step-log').innerHTML = ''; }
+
+/* Pointer message */
+function setMsg(msg) { document.getElementById('pointer-msg').textContent = msg; }
+
+/* ═══════════════════════════════════════════════════════
+   OPERATIONS
+═══════════════════════════════════════════════════════ */
+
+/* ── 1. ACCESS ──────────────────────────────────────── */
+async function runAccess(idx) {
+  clearLog();
+  if (idx < 0 || idx >= arr.length) { log(`✗ Index ${idx} out of bounds! Array size = ${arr.length}`, 'err'); return; }
+
+  const addr = BASE_ADDR + idx * ELEM_SIZE;
+  log(`▶  Accessing arr[${idx}]`, 'info');
+  log(`   Formula: base_addr + index × elem_size`, 'info');
+  log(`   = ${BASE_ADDR} + ${idx} × ${ELEM_SIZE} = ${addr} (0x${addr.toString(16).toUpperCase()})`, 'info');
+
+  await delay(getSpeed());
+  renderArray({ [idx]: 'highlight' });
+  setMsg(`▶  Jumping directly to address 0x${addr.toString(16).toUpperCase()}`);
+
+  await delay(getSpeed());
+  renderArray({ [idx]: 'found' });
+  log(`✔  arr[${idx}] = ${arr[idx]}   (O(1) — one memory jump!)`, 'ok');
+  setMsg(`✔  Found: arr[${idx}] = ${arr[idx]}`);
+  setDryRun('access', idx);
+}
+
+/* ── 2. SEARCH ──────────────────────────────────────── */
+async function runSearch(target) {
+  clearLog();
+  log(`▶  Searching for value ${target}`, 'info');
+  log(`   Strategy: scan left → right until found`, 'info');
+
+  let states = {};
+  for (let i = 0; i < arr.length; i++) {
+    states = {};
+    // Already-checked cells remain dimmed
+    for (let j = 0; j < i; j++) states[j] = '';
+    states[i] = 'highlight';
+    renderArray(states);
+    setMsg(`Step ${i+1}: Checking arr[${i}] = ${arr[i]} … is it ${target}?`);
+    log(`  Checking arr[${i}] = ${arr[i]}`, 'info');
+    await delay(getSpeed());
+
+    if (arr[i] === target) {
+      states[i] = 'found';
+      renderArray(states);
+      log(`✔  Found ${target} at index ${i}!  O(${i+1}) comparisons`, 'ok');
+      setMsg(`✔  Found ${target} at arr[${i}]`);
+      setDryRun('search', target, i);
+      return;
+    }
+  }
+  log(`✗  ${target} not found. Scanned all ${arr.length} elements.`, 'err');
+  setMsg(`✗  ${target} not found in array`);
+  setDryRun('search', target, -1);
+}
+
+/* ── 3. INSERT ──────────────────────────────────────── */
+async function runInsert(pos, val) {
+  clearLog();
+  if (pos < 0 || pos > arr.length) { log(`✗ Position ${pos} invalid. Valid: 0 to ${arr.length}`, 'err'); return; }
+
+  log(`▶  Inserting ${val} at position ${pos}`, 'info');
+  log(`   Step 1: Shift elements right from index ${pos} to ${arr.length - 1}`, 'info');
+
+  // Push a placeholder
+  arr.push(null);
+  renderArray({});
+  await delay(getSpeed() * 0.5);
+
+  // Shift elements right one by one
+  for (let i = arr.length - 1; i > pos; i--) {
+    arr[i] = arr[i - 1];
+    const states = {};
+    states[i]     = 'shifting';
+    states[i - 1] = 'shifting';
+    renderArray(states);
+    setMsg(`  Shifting arr[${i-1}] → arr[${i}]`);
+    log(`  Shift: arr[${i}] ← arr[${i-1}] (${arr[i-1]})`, 'warn');
+    await delay(getSpeed());
+  }
+
+  // Place new value
+  arr[pos] = val;
+  const finalStates = { [pos]: 'inserted' };
+  renderArray(finalStates);
+  setMsg(`✔  Inserted ${val} at arr[${pos}]`);
+  log(`✔  Placed ${val} at arr[${pos}]`, 'ok');
+  log(`   Total shifts: ${arr.length - 1 - pos}. Complexity: O(n)`, 'ok');
+  setDryRun('insert', pos, val);
+}
+
+/* ── 4. DELETE ──────────────────────────────────────── */
+async function runDelete(pos) {
+  clearLog();
+  if (pos < 0 || pos >= arr.length) { log(`✗ Index ${pos} out of bounds!`, 'err'); return; }
+
+  const deleted = arr[pos];
+  log(`▶  Deleting arr[${pos}] = ${deleted}`, 'info');
+
+  // Mark deleted
+  renderArray({ [pos]: 'deleted' });
+  setMsg(`  Removing arr[${pos}] = ${deleted}`);
+  await delay(getSpeed());
+
+  // Shift left
+  log(`   Shifting elements left from index ${pos+1}`, 'info');
+  for (let i = pos; i < arr.length - 1; i++) {
+    arr[i] = arr[i + 1];
+    const states = {};
+    states[i]     = 'shifting';
+    states[i + 1] = 'shifting';
+    renderArray(states);
+    setMsg(`  Shifting arr[${i+1}] → arr[${i}]`);
+    log(`  Shift: arr[${i}] ← arr[${i+1}] (${arr[i+1]})`, 'warn');
+    await delay(getSpeed());
+  }
+
+  arr.pop();
+  renderArray({});
+  log(`✔  Deleted ${deleted} from index ${pos}`, 'ok');
+  log(`   Total shifts: ${arr.length - pos}. Complexity: O(n)`, 'ok');
+  setMsg(`✔  Deleted. New array length = ${arr.length}`);
+  setDryRun('delete', pos, deleted);
+}
+
+/* ── 5. MIN/MAX ─────────────────────────────────────── */
+async function runMinMax() {
+  clearLog();
+  log("▶ Finding Minimum and Maximum elements", "info");
+  let minIdx = 0;
+  let maxIdx = 0;
+  
+  for(let i=1; i<arr.length; i++) {
+      renderArray({ [i]: 'comparing', [minIdx]: 'active', [maxIdx]: 'active' });
+      log(`Comparing current element ${arr[i]} with min (${arr[minIdx]}) and max (${arr[maxIdx]})`);
+      await delay(getSpeed());
+      
+      if(arr[i] < arr[minIdx]) {
+          log(`New Minimum found: ${arr[i]}`);
+          minIdx = i;
+      }
+      if(arr[i] > arr[maxIdx]) {
+          log(`New Maximum found: ${arr[i]}`);
+          maxIdx = i;
+      }
+  }
+  renderArray({ [minIdx]: 'ok', [maxIdx]: 'ok' });
+  log(`✔ COMPLETED. Min: ${arr[minIdx]}, Max: ${arr[maxIdx]}`, "ok");
+  setMsg(`✔ Min: ${arr[minIdx]}, Max: ${arr[maxIdx]}`);
+  setDryRun('minmax', minIdx, maxIdx);
+}
+
+/* ═══════════════════════════════════════════════════════
+   DRY RUN RENDERER
+═══════════════════════════════════════════════════════ */
+function setDryRun(op, a, b) {
+  const container = document.getElementById('dry-steps');
+  const title = document.getElementById('dry-run-title');
+  container.innerHTML = '';
+
+  let steps = [];
+
+  if (op === 'access') {
+    title.textContent = `Access arr[${a}]`;
+    const addr = BASE_ADDR + a * ELEM_SIZE;
+    steps = [
+      { op: 'Input',   res: `arr = [${arr.join(', ')}], index = ${a}` },
+      { op: 'Formula', res: `address = ${BASE_ADDR} + ${a} × ${ELEM_SIZE} = ${addr}` },
+      { op: 'CPU',     res: `Jump to memory address ${addr}` },
+      { op: 'Return',  res: `<span>arr[${a}] = ${arr[a]}</span> — O(1)` },
+    ];
+  } else if (op === 'search') {
+    title.textContent = `Search for ${a}`;
+    const found = b >= 0;
+    steps = [
+      { op: 'Input',    res: `arr = [${arr.join(', ')}], target = ${a}` },
+      { op: 'Strategy', res: `Linear scan: compare each element` },
+      { op: 'Result',   res: found
+          ? `<span>Found ${a} at index ${b}</span> after ${b+1} comparison(s)`
+          : `<span style="color:var(--red)">NOT FOUND</span> — scanned all ${arr.length} elements` },
+      { op: 'Complexity', res: found && b === 0 ? 'Best: O(1)' : found ? `Average: O(n/2) → O(n)` : 'Worst: O(n)' },
+    ];
+  } else if (op === 'insert') {
+    title.textContent = `Insert ${b} at pos ${a}`;
+    steps = [
+      { op: 'Input',     res: `value = ${b}, position = ${a}` },
+      { op: 'Step 1',    res: `Expand array size (push placeholder)` },
+      { op: 'Step 2',    res: `Shift elements [${a}..end] one step right` },
+      { op: 'Step 3',    res: `Write arr[${a}] = ${b}` },
+      { op: 'Result',    res: `<span>[${arr.join(', ')}]</span>` },
+      { op: 'Complexity',res: `Shifts: ${arr.length - 1 - a} → O(n)` },
+    ];
+  } else if (op === 'delete') {
+    title.textContent = `Delete at pos ${a}`;
+    steps = [
+      { op: 'Input',     res: `Position = ${a}, value was ${b}` },
+      { op: 'Step 1',    res: `Remove arr[${a}] = ${b}` },
+      { op: 'Step 2',    res: `Shift elements [${a+1}..end] one step left` },
+      { op: 'Step 3',    res: `Shrink array length by 1` },
+      { op: 'Result',    res: `<span>[${arr.join(', ')}]</span>` },
+      { op: 'Complexity',res: `Shifts: ${arr.length - a} → O(n)` },
+    ];
+  } else if (op === 'minmax') {
+    title.textContent = `Find Min/Max`;
+    steps = [
+      { op: 'Strategy', res: `Linear scan: track min and max indices` },
+      { op: 'Result',   res: `<span>Min: ${arr[a]}, Max: ${arr[b]}</span>` },
+      { op: 'Complexity', res: `O(n)` },
+    ];
+  }
+
+  steps.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'dry-step';
+    el.style.animationDelay = `${i * 80}ms`;
+    el.innerHTML = `<div class="step-op">${s.op}</div><div class="step-res">${s.res}</div>`;
+    container.appendChild(el);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════
+   OP SELECTOR
+═══════════════════════════════════════════════════════ */
+function setOp(op) {
+  currentOp = op;
+  ['access','search','insert','delete','minmax'].forEach(o => {
+    document.getElementById(`btn-${o}`).classList.toggle('active', o === op);
+  });
+  renderControls();
+}
+
+function renderControls() {
+  const c = document.getElementById('op-controls');
+  c.innerHTML = '';
+
+  const wrap = (html) => { c.innerHTML = html; };
+
+  if (currentOp === 'access') {
+    wrap(`
+      <div><p class="section-title">Access — Enter Index</p>
+      <div class="input-row">
+        <input class="num-input" id="inp-idx" type="number" min="0" max="${arr.length-1}" value="3" placeholder="idx">
+        <button class="run-btn" onclick="go_access()">▶ RUN</button>
+      </div>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted);margin-top:.5rem">
+        Valid: 0 – ${arr.length-1}
+      </p></div>`);
+  }
+  else if (currentOp === 'search') {
+    wrap(`
+      <div><p class="section-title">Search — Enter Value</p>
+      <div class="input-row">
+        <input class="num-input" id="inp-val" type="number" value="73" placeholder="value">
+        <button class="run-btn warn" onclick="go_search()">▶ RUN</button>
+      </div></div>`);
+  }
+  else if (currentOp === 'insert') {
+    wrap(`
+      <div><p class="section-title">Insert — Position & Value</p>
+      <div class="input-row" style="flex-wrap:wrap;gap:.5rem">
+        <input class="num-input" id="inp-pos" type="number" min="0" max="${arr.length}" value="2" placeholder="pos" style="width:70px">
+        <input class="num-input" id="inp-nval" type="number" value="99" placeholder="val" style="width:70px">
+        <button class="run-btn" style="background:var(--accent3);width:100%" onclick="go_insert()">▶ RUN</button>
+      </div>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted);margin-top:.5rem">
+        Valid pos: 0 – ${arr.length}
+      </p></div>`);
+  }
+  else if (currentOp === 'delete') {
+    wrap(`
+      <div><p class="section-title">Delete — Enter Index</p>
+      <div class="input-row">
+        <input class="num-input" id="inp-del" type="number" min="0" max="${arr.length-1}" value="3" placeholder="idx">
+        <button class="run-btn danger" onclick="go_delete()">▶ RUN</button>
+      </div>
+      <p style="font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted);margin-top:.5rem">
+        Valid: 0 – ${arr.length-1}
+      </p></div>`);
+  }
+  else if (currentOp === 'minmax') {
+    wrap(`
+      <div><p class="section-title">Min/Max — Scan</p>
+      <div class="input-row">
+        <button class="run-btn" style="background:var(--green);width:100%" onclick="go_minmax()">▶ RUN SCAN</button>
+      </div></div>`);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   BUTTON HANDLERS
+═══════════════════════════════════════════════════════ */
+async function go_access() {
+  if (animating) return;
+  animating = true;
+  const idx = parseInt(document.getElementById('inp-idx').value);
+  await runAccess(idx);
+  animating = false;
+}
+async function go_search() {
+  if (animating) return;
+  animating = true;
+  const val = parseInt(document.getElementById('inp-val').value);
+  await runSearch(val);
+  animating = false;
+}
+async function go_insert() {
+  if (animating) return;
+  animating = true;
+  const pos = parseInt(document.getElementById('inp-pos').value);
+  const val = parseInt(document.getElementById('inp-nval').value);
+  await runInsert(pos, val);
+  animating = false;
+  renderControls(); // refresh valid range
+}
+async function go_delete() {
+  if (animating) return;
+  animating = true;
+  const idx = parseInt(document.getElementById('inp-del').value);
+  await runDelete(idx);
+  animating = false;
+  renderControls(); // refresh valid range
+}
+async function go_minmax() {
+  if (animating) return;
+  animating = true;
+  await runMinMax();
+  animating = false;
+}
+
+/* ═══════════════════════════════════════════════════════
+   RESET
+═══════════════════════════════════════════════════════ */
+function resetAll() {
+  arr = [15, 42, 8, 73, 26, 91, 5, 60];
+  animating = false;
+  clearLog();
+  log('▶  Array reset. Select an operation and hit RUN.', 'info');
+  setMsg('');
+  document.getElementById('dry-steps').innerHTML = '';
+  document.getElementById('dry-run-title').textContent = 'Awaiting operation...';
+  renderArray({});
+  renderControls();
+}
+
+/* ═══════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════ */
+renderArray({});
+renderControls();
+
+// Default dry run on load
+setDryRun('access', 3, null);
+</script>
+</body>
+</html>

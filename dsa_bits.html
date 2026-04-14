@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DSA Visual Lab — Bit Manipulation</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+    :root {
+      --bg: #0a0c10;
+      --surface: #111318;
+      --panel: #161a22;
+      --border: #252a35;
+      --accent: #fbbf24; /* Yellow for Bits */
+      --green: #39d98a;
+      --red: #ff4d6d;
+      --text: #e8eaf0;
+      --muted: #6b7280;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: linear-gradient(rgba(251,191,36,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(251,191,36,.03) 1px, transparent 1px);
+      background-size: 40px 40px; pointer-events: none; z-index: 0;
+    }
+
+    header {
+      position: relative; z-index: 10;
+      padding: 2rem 2.5rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(180deg, rgba(251,191,36,.04) 0%, transparent 100%);
+    }
+    .badge { background: var(--accent); color: var(--bg); font-family: 'JetBrains Mono', monospace; font-size: .7rem; font-weight: 700; padding: .35rem .75rem; border-radius: 4px; }
+    header h1 { font-size: 2rem; font-weight: 800; }
+    header h1 span { color: var(--accent); }
+
+    .dashboard-btn {
+      background: var(--panel); border: 1px solid var(--border);
+      color: var(--text); padding: 0.8rem 1.5rem; border-radius: 8px;
+      text-decoration: none; font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem; font-weight: 700; transition: all 0.3s;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .dashboard-btn:hover { border-color: var(--accent); background: rgba(251,191,36,0.1); color: var(--accent); }
+
+    .layout { display: grid; grid-template-columns: 340px 1fr; height: calc(100vh - 90px); }
+    .sidebar { border-right: 1px solid var(--border); height: calc(100vh - 90px); overflow-y: auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; background: var(--surface); }
+
+    .concept-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; }
+    .concept-card h3 { font-size: .9rem; font-weight: 700; color: var(--accent); margin-bottom: 0.75rem; }
+    .concept-card p { font-size: .8rem; color: #a1a1aa; line-height: 1.6; font-family: 'JetBrains Mono', monospace; }
+
+    .op-btn { background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: .7rem 1rem; border-radius: 6px; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: .8rem; text-align: left; width: 100%; margin-bottom: 0.5rem; }
+    .op-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(251,191,36,0.1); }
+
+    .stage { padding: 2rem; display: flex; flex-direction: column; gap: 2rem; align-items: center; justify-content: center; }
+    
+    .bit-row { display: flex; gap: 10px; margin-bottom: 2rem; }
+    .bit-box {
+        width: 60px; height: 80px;
+        background: var(--surface); border: 2px solid var(--border); border-radius: 8px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        cursor: pointer; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .bit-box.one { border-color: var(--accent); background: rgba(251,191,36,0.1); color: var(--accent); transform: scale(1.05); }
+    .bit-val { font-size: 2rem; font-weight: 800; font-family: 'JetBrains Mono'; }
+    .bit-pow { font-size: 0.6rem; color: var(--muted); position: absolute; bottom: 4px; }
+
+    .result-view { font-family: 'Syne'; font-size: 3rem; font-weight: 800; color: #fff; text-align: center; }
+    .result-view span { font-size: 1rem; color: var(--muted); font-family: 'JetBrains Mono'; }
+
+    .log-area { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; width: 100%; max-width: 600px; }
+    #step-log { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex; align-items:center; gap:1.5rem">
+    <span class="badge">ADVANCE 08</span>
+    <div>
+      <h1>⚡ <span>Bitwise</span> — Visual Lab</h1>
+      <p style="color:var(--muted); font-family:monospace; font-size:0.8rem">Logic at the Binary Level</p>
+    </div>
+  </div>
+  <a href="index.html" class="dashboard-btn">← BACK TO DASHBOARD</a>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="concept-card">
+      <h3>📘 Binary Playground</h3>
+      <p>Data is stored in <strong>Bits (0 or 1)</strong>. Understanding how these interact is key for performance optimization.</p>
+    </div>
+
+    <div>
+      <p class="section-title">🎮 Operations</p>
+      <button class="op-btn active">Interactive Converter</button>
+      <p style="font-size:0.7rem; color:var(--muted); margin-top:0.5rem">Click the bits to toggle them and see the decimal result.</p>
+    </div>
+
+    <div class="concept-card" style="border-color:var(--green); background:rgba(57,217,138,0.05)">
+        <h3 style="color:var(--green)">⚡ XOR Trick</h3>
+        <p style="font-size:0.75rem"><code>a ^ a = 0</code><br><code>a ^ 0 = a</code><br>Great for finding the single non-duplicate element in an array!</p>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="bit-row" id="bits">
+        <!-- 8 bits -->
+    </div>
+
+    <div class="result-view">
+        <span id="label">DECIMAL VALUE:</span><br>
+        <div id="decimal">0</div>
+    </div>
+
+    <div class="log-area">
+        <h4>// Logic Log</h4>
+        <div id="step-log">Toggle bits to calculate...</div>
+    </div>
+  </main>
+</div>
+
+<script>
+  let bits = [0,0,0,0,0,0,0,0];
+
+  function render() {
+    const container = document.getElementById('bits');
+    container.innerHTML = '';
+    let decimal = 0;
+
+    bits.forEach((bit, i) => {
+        const power = 7 - i;
+        if(bit) decimal += Math.pow(2, power);
+
+        const el = document.createElement('div');
+        el.className = `bit-box ${bit ? 'one' : ''}`;
+        el.innerHTML = `<span class="bit-val">${bit}</span><span class="bit-pow">2<sup>${power}</sup></span>`;
+        el.onclick = () => toggle(i);
+        container.appendChild(el);
+    });
+
+    document.getElementById('decimal').textContent = decimal;
+    document.getElementById('step-log').innerHTML = `Binary: ${bits.join('')} = Decimal: ${decimal}`;
+  }
+
+  function toggle(idx) {
+    bits[idx] = bits[idx] ? 0 : 1;
+    render();
+  }
+
+  window.onload = render;
+</script>
+</body>
+</html>

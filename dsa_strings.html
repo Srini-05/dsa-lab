@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DSA Visual Lab — Strings</title>
+  <style>
+    /* ─── Design System ─────────────────────────────── */
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+    :root {
+      --bg:        #0a0c10;
+      --surface:   #111318;
+      --panel:     #161a22;
+      --border:    #252a35;
+      --accent:    #ff6b35; /* Different accent for strings */
+      --accent2:   #00e5ff;
+      --accent3:   #a78bfa;
+      --green:     #39d98a;
+      --red:       #ff4d6d;
+      --yellow:    #ffd166;
+      --text:      #e8eaf0;
+      --muted:     #6b7280;
+      --cell-w:    64px;
+      --cell-h:    64px;
+    }
+
+    /* Reuse styles from Arrays for consistency */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: linear-gradient(rgba(255,107,53,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,107,53,.03) 1px, transparent 1px);
+      background-size: 40px 40px; pointer-events: none; z-index: 0;
+    }
+
+    header {
+      position: relative; z-index: 10;
+      padding: 2rem 2.5rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(180deg, rgba(255,107,53,.04) 0%, transparent 100%);
+    }
+    .dashboard-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.8rem 1.5rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      position: relative;
+      z-index: 100;
+    }
+    .dashboard-btn:hover {
+      border-color: var(--accent);
+      background: rgba(255, 107, 53, 0.1);
+      color: var(--accent);
+      box-shadow: 0 0 20px rgba(255, 107, 53, 0.2);
+    }
+    .badge { background: var(--accent); color: var(--bg); font-family: 'JetBrains Mono', monospace; font-size: .7rem; font-weight: 700; padding: .35rem .75rem; border-radius: 4px; letter-spacing: .1em; }
+    header h1 { font-size: 2rem; font-weight: 800; letter-spacing: -.02em; }
+    header h1 span { color: var(--accent); }
+    .subtitle { font-family: 'JetBrains Mono', monospace; font-size: .8rem; color: var(--muted); margin-top: .25rem; }
+
+    .layout { position: relative; z-index: 1; display: grid; grid-template-columns: 340px 1fr; gap: 0; min-height: calc(100vh - 90px); }
+    .sidebar { border-right: 1px solid var(--border); height: calc(100vh - 90px); overflow-y: auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; background: var(--surface); scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+    .section-title { font-size: .65rem; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: .25rem; }
+
+    .concept-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; transition: border-color 0.2s; }
+    .concept-card:hover { border-color: var(--accent); }
+    .concept-card h3 { font-size: .9rem; font-weight: 700; margin-bottom: .75rem; color: var(--accent); }
+    .concept-card p, .concept-card li { font-size: .8rem; color: #a1a1aa; line-height: 1.6; font-family: 'JetBrains Mono', monospace; }
+    .complexity-table { width: 100%; border-collapse: collapse; font-size: .75rem; }
+    .complexity-table th { background: rgba(255,107,53,.08); color: var(--accent); padding: .4rem .6rem; text-align: left; font-family: 'JetBrains Mono', monospace; font-weight: 700; border-bottom: 1px solid var(--border); }
+    .complexity-table td { padding: .4rem .6rem; border-bottom: 1px solid rgba(255,255,255,.04); font-family: 'JetBrains Mono', monospace; color: #9ca3af; }
+    .o1 { color: var(--green) !important; }
+    .on { color: var(--yellow) !important; }
+
+    .op-buttons { display: flex; flex-direction: column; gap: .5rem; }
+    .op-btn { background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: .6rem 1rem; border-radius: 6px; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: .8rem; text-align: left; display: flex; align-items: center; gap: .6rem; transition: all .2s; }
+    .op-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(255,107,53,.06); }
+    .op-btn.active { border-color: var(--accent); background: rgba(255,107,53,.12); color: var(--accent); }
+    .op-btn .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    .input-row { display: flex; gap: .5rem; align-items: center; }
+    .num-input { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: .5rem .75rem; border-radius: 6px; width: 100%; font-family: 'JetBrains Mono', monospace; font-size: .85rem; outline: none; }
+    .run-btn { background: var(--accent); color: var(--bg); border: none; padding: .5rem 1rem; border-radius: 6px; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: .8rem; transition: opacity .2s; flex: 1; }
+    .run-btn:hover { opacity: .85; }
+
+    .stage { padding: 2rem; overflow-y: auto; display: flex; flex-direction: column; gap: 2rem; }
+    .viz-area { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 2rem; }
+    .viz-title { font-size: .7rem; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 1.5rem; }
+
+    .string-wrap { display: flex; flex-direction: column; gap: 2rem; align-items: center; justify-content: center; min-height: 200px; }
+    .string-row { display: flex; gap: 4px; }
+    .char-box { width: 50px; height: 60px; background: var(--surface); border: 2px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+    .char-val { font-family: 'JetBrains Mono', monospace; font-size: 1.5rem; font-weight: 700; }
+    .char-idx { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--muted); position: absolute; bottom: -20px; }
+
+    /* Highlights */
+    .char-box.highlight { border-color: var(--accent); background: rgba(255,107,53,0.1); color: var(--accent); }
+    .char-box.swap { border-color: var(--accent3); background: rgba(167,139,250,0.1); transform: translateY(-10px); }
+    .char-box.match { border-color: var(--green); background: rgba(57,217,138,0.1); color: var(--green); }
+    .char-box.mismatch { border-color: var(--red); background: rgba(255,77,109,0.1); color: var(--red); }
+
+    .log-area, .dry-run { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; }
+    .log-area h4, .dry-run h4 { font-size: .7rem; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 1rem; }
+    #step-log { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: .4rem; }
+    .log-entry { font-family: 'JetBrains Mono', monospace; font-size: .78rem; padding: .4rem .75rem; border-radius: 5px; border-left: 3px solid var(--border); background: var(--surface); }
+    .log-entry.info { border-color: var(--accent2); color: #a5f3fc; }
+    .log-entry.ok { border-color: var(--green); color: var(--green); }
+
+    .dry-step { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; align-items: center; padding: .6rem 1rem; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); font-family: 'JetBrains Mono', monospace; font-size: .78rem; }
+    .dry-step .step-op { color: var(--accent); font-weight: 700; }
+
+    .speed-row { display: flex; align-items: center; gap: .75rem; font-family: 'JetBrains Mono', monospace; font-size: .75rem; color: var(--muted); }
+    input[type=range] { accent-color: var(--accent); flex: 1; cursor: pointer; }
+
+    .back-nav { position: fixed; top: 1rem; left: 1rem; z-index: 100; text-decoration: none; color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; display: flex; align-items: center; gap: 0.5rem; transition: color 0.2s; }
+    .back-nav:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div style="display:flex; align-items:center; gap:1.5rem">
+      <span class="badge">DSA 02</span>
+      <div>
+        <h1>⚡ <span>Strings</span> — Visual Lab</h1>
+        <p class="subtitle">// Sequence of Characters & Pattern Logic</p>
+      </div>
+    </div>
+    <a href="index.html" class="dashboard-btn">
+      <span>←</span> BACK TO DASHBOARD
+    </a>
+  </header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="concept-card">
+      <h3>📘 String Fundamentals</h3>
+      <p>Strings are <strong style="color:var(--accent)">sequences of characters</strong>. In many languages (like Java), strings are <em>immutable</em>—they cannot be changed once created.</p>
+    </div>
+
+    <div class="concept-card">
+      <h3>⏱ Complexity</h3>
+      <table class="complexity-table">
+        <thead><tr><th>Operation</th><th>Time</th></tr></thead>
+        <tbody>
+          <tr><td>Access char</td><td class="o1">O(1)</td></tr>
+          <tr><td>Concatenate</td><td class="on">O(n+m)</td></tr>
+          <tr><td>Reverse</td><td class="on">O(n)</td></tr>
+          <tr><td>Search</td><td class="on">O(n*m)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="concept-card" style="border-color: var(--accent2); background: rgba(0,229,255,0.05);">
+        <h3 style="color:var(--accent2)">🎓 Interview Playbook</h3>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:#d1d5db; line-height:1.5">
+          <p><strong>What:</strong> Sequence of characters. Often immutable (like in Java/Python) or mutable (in C++).</p>
+          <br>
+          <p><strong>Why:</strong> Foundation for text processing. Immutable strings are thread-safe and can be interned (String Pool).</p>
+          <br>
+          <p><strong>When:</strong> Use for textual data. Be mindful of <code>O(N)</code> concatenation in loops—use <em>String Builders</em> instead.</p>
+        </div>
+    </div>
+    <div>
+      <p class="section-title">🎮 Operations</p>
+      <div class="op-buttons">
+        <button class="op-btn active" onclick="setOp('reverse')" id="btn-reverse">
+          <span class="dot" style="background:var(--accent)"></span>Reverse String
+        </button>
+        <button class="op-btn" onclick="setOp('palindrome')" id="btn-palindrome">
+          <span class="dot" style="background:var(--green)"></span>Check Palindrome
+        </button>
+        <button class="op-btn" onclick="setOp('substring')" id="btn-substring">
+          <span class="dot" style="background:var(--accent3)"></span>Pattern Match
+        </button>
+      </div>
+    </div>
+
+    <div id="op-controls"></div>
+
+    <div>
+      <p class="section-title">⚙ Speed</p>
+      <div class="speed-row">
+        <span>Slow</span>
+        <input type="range" id="speed" min="200" max="1500" value="700" step="100">
+        <span>Fast</span>
+      </div>
+    </div>
+
+    <button class="run-btn" style="background:transparent; border:1px solid var(--border); color:var(--muted)" onclick="resetStr()">↺ Reset String</button>
+  </aside>
+
+  <main class="stage">
+    <div class="viz-area">
+      <p class="viz-title">// String State in Memory</p>
+      <div class="string-wrap" id="string-display">
+        <!-- Rendered by JS -->
+      </div>
+      <div style="margin-top:2rem; text-align:center">
+        <span id="pointer-msg" style="font-family:'JetBrains Mono',monospace;font-size:1rem;color:var(--accent)"></span>
+      </div>
+    </div>
+
+    <div class="log-area">
+      <h4>// Process Log</h4>
+      <div id="step-log">
+        <div class="log-entry info">▶ Select an operation and hit RUN</div>
+      </div>
+    </div>
+
+    <div class="dry-run">
+      <h4>// 🎯 Logic Breakdown</h4>
+      <div class="dry-steps" id="dry-steps"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+  let str = "ALGORITHM";
+  let currentOp = 'reverse';
+  let animating = false;
+
+  function renderString(highlights = {}) {
+    const display = document.getElementById('string-display');
+    display.innerHTML = '';
+    const row = document.createElement('div');
+    row.className = 'string-row';
+    
+    str.split('').forEach((char, i) => {
+      const box = document.createElement('div');
+      box.className = `char-box ${highlights[i] || ''}`;
+      box.innerHTML = `<span class="char-val">${char}</span><span class="char-idx">[${i}]</span>`;
+      row.appendChild(box);
+    });
+    display.appendChild(row);
+  }
+
+  const delay = ms => new Promise(r => setTimeout(r, ms));
+  const getSpeed = () => 1700 - parseInt(document.getElementById('speed').value);
+
+  function log(msg, type = 'info') {
+    const el = document.createElement('div');
+    el.className = `log-entry ${type}`;
+    el.textContent = msg;
+    const logEl = document.getElementById('step-log');
+    logEl.appendChild(el);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  /* ── REVERSE ── */
+  async function runReverse() {
+    log("▶ Reversing using two-pointer approach", "info");
+    let left = 0;
+    let right = str.length - 1;
+    let chars = str.split('');
+
+    while(left < right) {
+      renderString({ [left]: 'swap', [right]: 'swap' });
+      log(`Swapping indices ${left} ('${chars[left]}') and ${right} ('${chars[right]}')`);
+      await delay(getSpeed());
+      
+      let temp = chars[left];
+      chars[left] = chars[right];
+      chars[right] = temp;
+      str = chars.join('');
+      
+      renderString({ [left]: 'match', [right]: 'match' });
+      await delay(getSpeed());
+      
+      left++;
+      right--;
+    }
+    renderString();
+    log("✔ String reversed successfully!", "ok");
+  }
+
+  /* ── PALINDROME ── */
+  async function runPalindrome() {
+    log("▶ Checking if string is a palindrome", "info");
+    let left = 0;
+    let right = str.length - 1;
+    let chars = str.split('');
+    let isPal = true;
+
+    while(left < right) {
+      renderString({ [left]: 'highlight', [right]: 'highlight' });
+      log(`Comparing ${chars[left]} and ${chars[right]}`);
+      await delay(getSpeed());
+
+      if(chars[left].toLowerCase() !== chars[right].toLowerCase()) {
+        renderString({ [left]: 'mismatch', [right]: 'mismatch' });
+        log(`Mismatch! '${chars[left]}' !== '${chars[right]}'`, "err");
+        isPal = false;
+        break;
+      }
+      
+      renderString({ [left]: 'match', [right]: 'match' });
+      left++;
+      right--;
+      await delay(getSpeed() / 2);
+    }
+    
+    if(isPal) {
+      log("✔ It's a palindrome!", "ok");
+      document.getElementById('pointer-msg').textContent = "MATCH: TRUE";
+    } else {
+      log("✖ Not a palindrome", "err");
+      document.getElementById('pointer-msg').textContent = "MATCH: FALSE";
+    }
+  }
+
+  function setOp(op) {
+    currentOp = op;
+    document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`btn-${op}`).classList.add('active');
+    renderControls();
+  }
+
+  function renderControls() {
+    const c = document.getElementById('op-controls');
+    if(currentOp === 'reverse') {
+      c.innerHTML = `<div class="input-row"><input class="num-input" id="inp-str" value="${str}"><button class="run-btn" onclick="startOpText()">RUN</button></div>`;
+    } else if(currentOp === 'palindrome') {
+      c.innerHTML = `<div class="input-row"><input class="num-input" id="inp-str" value="RACECAR"><button class="run-btn" onclick="startOpText()">RUN</button></div>`;
+    } else {
+      c.innerHTML = `<div class="input-row"><input class="num-input" id="inp-str" value="ALGORITHM" placeholder="Text"><input class="num-input" id="inp-pat" value="GOR" placeholder="Pattern"><button class="run-btn" onclick="startOpText()">RUN</button></div>`;
+    }
+  }
+
+  async function startOpText() {
+    if(animating) return;
+    animating = true;
+    str = document.getElementById('inp-str').value.toUpperCase();
+    document.getElementById('step-log').innerHTML = '';
+    document.getElementById('pointer-msg').textContent = '';
+    renderString();
+    
+    if(currentOp === 'reverse') await runReverse();
+    if(currentOp === 'palindrome') await runPalindrome();
+    if(currentOp === 'substring') {
+        const pat = document.getElementById('inp-pat').value.toUpperCase();
+        await runPatternMatch(pat);
+    }
+    animating = false;
+  }
+
+  async function runPatternMatch(pat) {
+    log(`▶ Searching for pattern "${pat}"`, "info");
+    for(let i = 0; i <= str.length - pat.length; i++) {
+        log(`Checking at index ${i}...`);
+        let match = true;
+        let highlights = {};
+        for(let j = 0; j < pat.length; j++) {
+            highlights[i+j] = 'highlight';
+            renderString(highlights);
+            await delay(getSpeed() / 2);
+            if(str[i+j] !== pat[j]) {
+                highlights[i+j] = 'mismatch';
+                renderString(highlights);
+                match = false;
+                break;
+            }
+            highlights[i+j] = 'match';
+        }
+        if(match) {
+            log(`✔ Pattern found at index ${i}!`, "ok");
+            document.getElementById('pointer-msg').textContent = `FOUND AT INDEX ${i}`;
+            return;
+        }
+        await delay(getSpeed());
+    }
+    log("✖ Pattern not found", "err");
+  }
+
+  function resetStr() {
+    str = "ALGORITHM";
+    renderString();
+    renderControls();
+  }
+
+  window.onload = () => {
+    renderString();
+    renderControls();
+  };
+</script>
+</body>
+</html>

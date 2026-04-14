@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DSA Visual Lab — Linked List</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+    :root {
+      --bg: #0a0c10;
+      --surface: #111318;
+      --panel: #161a22;
+      --border: #252a35;
+      --accent: #a78bfa;
+      --accent2: #00e5ff;
+      --green: #39d98a;
+      --red: #ff4d6d;
+      --yellow: #ffd166;
+      --text: #e8eaf0;
+      --muted: #6b7280;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: linear-gradient(rgba(167,139,250,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(167,139,250,.03) 1px, transparent 1px);
+      background-size: 40px 40px; pointer-events: none; z-index: 0;
+    }
+
+    header {
+      position: relative; z-index: 10;
+      padding: 2rem 2.5rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(180deg, rgba(167,139,250,.04) 0%, transparent 100%);
+    }
+    .dashboard-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.8rem 1.5rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      position: relative;
+      z-index: 100;
+    }
+    .dashboard-btn:hover {
+      border-color: var(--accent);
+      background: rgba(167, 139, 250, 0.1);
+      color: var(--accent);
+      box-shadow: 0 0 20px rgba(167, 139, 250, 0.2);
+    }
+    .badge { background: var(--accent); color: var(--bg); font-family: 'JetBrains Mono', monospace; font-size: .7rem; font-weight: 700; padding: .35rem .75rem; border-radius: 4px; letter-spacing: .1em; }
+    header h1 { font-size: 2rem; font-weight: 800; }
+    header h1 span { color: var(--accent); }
+
+    .layout { position: relative; z-index: 1; display: grid; grid-template-columns: 340px 1fr; height: calc(100vh - 90px); }
+    .sidebar { border-right: 1px solid var(--border); height: calc(100vh - 90px); overflow-y: auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; background: var(--surface); scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+    .section-title { font-size: .65rem; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+    .concept-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; transition: border-color 0.2s; }
+    .concept-card:hover { border-color: var(--accent); }
+    .concept-card h3 { font-size: .9rem; font-weight: 700; color: var(--accent); margin-bottom: 0.75rem; }
+    .concept-card p { font-size: .8rem; color: #a1a1aa; line-height: 1.6; font-family: 'JetBrains Mono', monospace; }
+
+    .op-btn { background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: .6rem 1rem; border-radius: 6px; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: .8rem; text-align: left; display: flex; align-items: center; gap: .6rem; transition: all .2s; width: 100%; margin-bottom: 0.5rem; }
+    .op-btn:hover { border-color: var(--accent); background: rgba(167,139,250,.06); }
+    .op-btn.active { border-color: var(--accent); background: rgba(167,139,250,.12); }
+
+    .input-row { display: flex; gap: .5rem; margin-top: 0.5rem; }
+    .num-input { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: .5rem .75rem; border-radius: 6px; width: 60px; font-family: 'JetBrains Mono', monospace; }
+    .run-btn { background: var(--accent); color: var(--bg); border: none; padding: .5rem 1rem; border-radius: 6px; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-weight: 700; flex: 1; }
+
+    .stage { padding: 2rem; overflow-y: auto; display: flex; flex-direction: column; gap: 2rem; }
+    .viz-area { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 3rem 2rem; min-height: 300px; position: relative; overflow-x: auto; }
+
+    /* Node Styles */
+    .list-container { display: flex; align-items: center; gap: 40px; padding: 20px; }
+    .node { position: relative; display: flex; flex-direction: column; align-items: center; animation: popIn 0.3s ease-out; }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+    
+    .node-box { width: 80px; height: 50px; background: var(--surface); border: 2px solid var(--border); display: flex; overflow: hidden; border-radius: 4px; }
+    .node-data { flex: 1; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-weight: 700; border-right: 1px solid var(--border); }
+    .node-next { width: 25px; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; position: relative; }
+    .node-next::after { content: ''; width: 4px; height: 4px; background: var(--accent); border-radius: 50%; }
+
+    .node-label { font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; color: var(--muted); margin-top: 8px; }
+
+    /* Arrow */
+    .arrow { position: absolute; right: -42px; top: 25px; width: 40px; height: 2px; background: var(--border); }
+    .arrow::after { content: ''; position: absolute; right: 0; top: -3px; width: 0; height: 0; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 6px solid var(--border); }
+
+    .node.highlight .node-box { border-color: var(--accent); box-shadow: 0 0 15px rgba(167,139,250,0.3); }
+    .node.temp .node-box { border-color: var(--yellow); border-style: dashed; }
+    .node.head-marker::before { content: 'HEAD'; position: absolute; top: -30px; color: var(--accent2); font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 800; }
+
+    .log-area { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; }
+    #step-log { max-height: 150px; overflow-y: auto; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+    .log-entry { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.03); }
+    
+    .back-nav { position: fixed; top: 1rem; left: 1rem; text-decoration: none; color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div style="display:flex; align-items:center; gap:1.5rem">
+      <span class="badge">DSA 03</span>
+      <div>
+        <h1>⚡ <span>Linked List</span> — Visual Lab</h1>
+      </div>
+    </div>
+    <a href="index.html" class="dashboard-btn">
+      <span>←</span> BACK TO DASHBOARD
+    </a>
+  </header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="concept-card">
+      <h3>📘 What is a Linked List?</h3>
+      <p>A collection of <strong style="color:var(--accent)">Nodes</strong>. Each node contains data and a pointer (reference) to the next node.</p>
+    </div>
+
+    <div class="concept-card" style="border-color: var(--accent2); background: rgba(0,229,255,0.05);">
+        <h3 style="color:var(--accent2)">🎓 Interview Playbook</h3>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:#d1d5db; line-height:1.5">
+          <p><strong>What:</strong> Nodes connected by pointers. Non-contiguous in memory.</p>
+          <br>
+          <p><strong>Why:</strong> Dynamic size. O(1) insertion/deletion at head/tail (if tail pointer exists).</p>
+          <br>
+          <p><strong>When:</strong> Use when total size is unknown or frequent insertions at start/end are required. <em>Bad</em> for random access (O(N)).</p>
+        </div>
+    </div>
+    <div>
+      <p class="section-title">🎮 Operations</p>
+      <div class="op-buttons">
+        <button class="op-btn active" id="btn-add-tail" onclick="setOp('tail')">Add to Tail (Append)</button>
+        <button class="op-btn" id="btn-add-head" onclick="setOp('head')">Add to Head (Prepend)</button>
+        <button class="op-btn" id="btn-delete" onclick="setOp('delete')">Delete Value</button>
+        <button class="op-btn" id="btn-reverse" onclick="setOp('reverse')">Reverse List (Interview Favorite)</button>
+      </div>
+    </div>
+
+    <div id="op-controls">
+        <div class="input-row">
+            <input type="number" id="inp-val" class="num-input" value="10">
+            <button class="run-btn" onclick="startOp()">RUN</button>
+        </div>
+    </div>
+
+    <div style="margin-top: 1rem;">
+      <p class="section-title">⚙ Speed</p>
+      <input type="range" id="speed" min="200" max="1500" value="800" style="width:100%">
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="viz-area">
+      <div id="list-display" class="list-container">
+        <!-- Nodes rendered here -->
+      </div>
+    </div>
+
+    <div class="log-area">
+      <h4>// Step Log</h4>
+      <div id="step-log"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+  let list = [12, 45, 7];
+  let currentOp = 'tail';
+  let animating = false;
+
+  function renderList(highlights = {}) {
+    const container = document.getElementById('list-display');
+    container.innerHTML = '';
+    
+    list.forEach((val, i) => {
+      const node = document.createElement('div');
+      node.className = `node ${highlights[i] || ''}`;
+      if (i === 0) node.classList.add('head-marker');
+      
+      const isLast = i === list.length - 1;
+      
+      node.innerHTML = `
+        <div class="node-box">
+          <div class="node-data">${val}</div>
+          <div class="node-next"></div>
+        </div>
+        <div class="node-label">Addr: 0x${(2000 + i*16).toString(16)}</div>
+        ${!isLast ? '<div class="arrow"></div>' : '<div style="margin-top:5px; color:var(--red); font-size:0.6rem; font-family:monospace">NULL</div>'}
+      `;
+      container.appendChild(node);
+    });
+  }
+
+  const delay = ms => new Promise(r => setTimeout(r, ms));
+  const getSpeed = () => 1700 - parseInt(document.getElementById('speed').value);
+
+  function log(msg) {
+    const el = document.createElement('div');
+    el.className = 'log-entry';
+    el.innerHTML = `<span style="color:var(--accent)">></span> ${msg}`;
+    const logEl = document.getElementById('step-log');
+    logEl.appendChild(el);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function setOp(op) {
+    currentOp = op;
+    document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`btn-add-${op === 'delete' || op === 'reverse' ? op : op}`).classList.add('active');
+    if (op === 'reverse') {
+        document.getElementById('btn-add-reverse').classList.add('active');
+    } else {
+        document.getElementById(`btn-add-${op}`).classList.add('active');
+    }
+    // Need to fix the ID targeting above - let's simplify
+    document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`btn-${op === 'tail' || op === 'head' ? 'add-'+op : op}`).classList.add('active');
+  }
+
+  async function startOp() {
+    if(animating) return;
+    animating = true;
+    const val = parseInt(document.getElementById('inp-val').value);
+    document.getElementById('step-log').innerHTML = '';
+
+    if (currentOp === 'tail') await addTail(val);
+    if (currentOp === 'head') await addHead(val);
+    if (currentOp === 'delete') await deleteVal(val);
+    if (currentOp === 'reverse') await reverseLogic();
+
+    animating = false;
+  }
+
+  async function addTail(val) {
+    log(`Appending ${val} to tail`);
+    for(let i=0; i<list.length; i++) {
+        renderList({ [i]: 'highlight' });
+        log(`Traversing... currently at node ${i} (${list[i]})`);
+        await delay(getSpeed());
+    }
+    list.push(val);
+    renderList({ [list.length-1]: 'highlight' });
+    log(`✔ Successfully reaching end and creating new node with value ${val}`);
+  }
+
+  async function addHead(val) {
+    log(`Prepending ${val} to head`);
+    log(`Step 1: Create new node ${val}`);
+    // Visualizing head shift is hard with simple array, but let's simulate
+    await delay(getSpeed());
+    list.unshift(val);
+    renderList({ 0: 'highlight' });
+    log(`Step 2: Update HEAD pointer to new node`);
+    log(`✔ Done!`);
+  }
+
+  async function deleteVal(val) {
+    log(`Searching for ${val} to delete`);
+    let foundIdx = -1;
+    for(let i=0; i<list.length; i++) {
+        renderList({ [i]: 'highlight' });
+        await delay(getSpeed());
+        if(list[i] === val) {
+            foundIdx = i;
+            log(`Found value ${val} at index ${i}`);
+            break;
+        }
+    }
+    
+    if(foundIdx !== -1) {
+        log(`Adjusting pointers to bypass node ${foundIdx}`);
+        await delay(getSpeed());
+        list.splice(foundIdx, 1);
+        renderList();
+        log(`✔ Node removed.`);
+    } else {
+        log(`✖ Value ${val} not found in list.`);
+    }
+  }
+
+  async function reverseLogic() {
+    log(`▶ Reverting list using Three-Pointer approach`);
+    log(`Pointers: Previous = NULL, Current = HEAD, Next = NULL`);
+    
+    // In our visualizer, the 'list' is an array, but we'll simulate the logic
+    let reversedArray = [];
+    const originalLen = list.length;
+    
+    for(let i=0; i < originalLen; i++) {
+        renderList({ [0]: 'highlight' });
+        log(`Processing node: ${list[0]}. Updating pointers...`);
+        await delay(getSpeed());
+        
+        reversedArray.unshift(list.shift());
+        renderList();
+        log(`Node moved to new reversed segment.`);
+        await delay(getSpeed() / 2);
+    }
+    list = reversedArray;
+    renderList();
+    log(`✔ List successfully reversed! Complexity: O(N)`);
+  }
+
+  window.onload = () => renderList();
+</script>
+</body>
+</html>

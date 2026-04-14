@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DSA Visual Lab — Sorting</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+    :root {
+      --bg: #0a0c10;
+      --surface: #111318;
+      --panel: #161a22;
+      --border: #252a35;
+      --accent: #f472b6;
+      --green: #39d98a;
+      --red: #ff4d6d;
+      --yellow: #ffd166;
+      --text: #e8eaf0;
+      --muted: #6b7280;
+    }
+
+    /* Standard Boilerplate */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; min-height: 100vh; overflow: hidden; }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: linear-gradient(rgba(244,114,182,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(244,114,182,.03) 1px, transparent 1px);
+      background-size: 40px 40px; pointer-events: none; z-index: 0;
+    }
+
+    header {
+      position: relative; z-index: 10;
+      padding: 2rem 2.5rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(180deg, rgba(244,114,182,.04) 0%, transparent 100%);
+    }
+    .dashboard-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.8rem 1.5rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      position: relative;
+      z-index: 100;
+    }
+    .dashboard-btn:hover {
+      border-color: var(--accent);
+      background: rgba(244, 114, 182, 0.1);
+      color: var(--accent);
+      box-shadow: 0 0 20px rgba(244, 114, 182, 0.2);
+    }
+    .badge { background: var(--accent); color: var(--bg); font-family: 'JetBrains Mono', monospace; font-size: .7rem; font-weight: 700; padding: .35rem .75rem; border-radius: 4px; }
+    header h1 { font-size: 2rem; font-weight: 800; }
+    header h1 span { color: var(--accent); }
+
+    .layout { display: grid; grid-template-columns: 340px 1fr; height: calc(100vh - 90px); }
+    .sidebar { border-right: 1px solid var(--border); height: calc(100vh - 90px); overflow-y: auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; background: var(--surface); scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+    .section-title { font-size: .65rem; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+    .concept-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; transition: border-color 0.2s; }
+    .concept-card:hover { border-color: var(--accent); }
+    .concept-card h3 { font-size: .9rem; font-weight: 700; margin-bottom: .75rem; color: var(--accent); }
+    .concept-card p, .concept-card li { font-size: .8rem; color: #a1a1aa; line-height: 1.6; font-family: 'JetBrains Mono', monospace; }
+
+    .op-btn { background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: .7rem 1rem; border-radius: 6px; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: .8rem; text-align: left; width: 100%; margin-bottom: 0.5rem; }
+    .op-btn.active { border-color: var(--accent); background: rgba(244,114,182,.12); color: var(--accent); }
+
+    .stage { padding: 2rem; display: flex; flex-direction: column; gap: 2rem; align-items: center; }
+    .viz-area { 
+        background: var(--panel); 
+        border: 1px solid var(--border); 
+        border-radius: 10px; 
+        padding: 3rem; 
+        width: 100%;
+        max-width: 800px;
+        min-height: 400px;
+        display: flex; 
+        align-items: flex-end; 
+        justify-content: center; 
+        gap: 8px;
+    }
+    
+    .sort-bar {
+        width: 30px;
+        background: var(--accent);
+        border-radius: 4px 4px 0 0;
+        transition: height 0.3s ease, background 0.3s ease, margin 0.3s ease;
+        position: relative;
+    }
+    .sort-bar::after {
+        content: attr(data-val);
+        position: absolute; top: -25px; left: 50%; transform: translateX(-50%);
+        font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--muted);
+    }
+    .sort-bar.comparing { background: var(--yellow); box-shadow: 0 0 15px var(--yellow); }
+    .sort-bar.swapping { background: var(--red); box-shadow: 0 0 15px var(--red); }
+    .sort-bar.sorted { background: var(--green); }
+
+    .back-nav { position: fixed; top: 1rem; left: 1rem; text-decoration: none; color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div style="display:flex; align-items:center; gap:1.5rem">
+      <span class="badge">DSA 08</span>
+      <div>
+        <h1>⚡ <span>Sorting</span> — Visual Lab</h1>
+      </div>
+    </div>
+    <a href="index.html" class="dashboard-btn">
+      <span>←</span> BACK TO DASHBOARD
+    </a>
+  </header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="concept-card" style="border-color: var(--yellow); background: rgba(255,209,102,0.05);">
+        <h3 style="color:var(--yellow)">🎓 Interview Playbook</h3>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:#d1d5db; line-height:1.5">
+          <p><strong>What:</strong> Rearranging data into a specific order (numerical/lexicographical).</p>
+          <br>
+          <p><strong>Why:</strong> Pre-requisite for efficient searching (Binary Search) and data presentation.</p>
+          <br>
+          <p><strong>When:</strong> E-commerce product listing, Leaderboards, File organization. <em>Tip:</em> Mention <strong>Stability</strong> and <strong>In-place</strong> algorithms.</p>
+        </div>
+    </div>
+    <div>
+      <p class="section-title">🎮 Algorithms</p>
+      <div class="op-buttons">
+        <button class="op-btn active" id="btn-bubble" onclick="setOp('bubble')">Bubble Sort (O(n²))</button>
+        <button class="op-btn" id="btn-selection" onclick="setOp('selection')">Selection Sort (O(n²))</button>
+        <button class="op-btn" id="btn-insertion" onclick="setOp('insertion')">Insertion Sort (O(n²))</button>
+      </div>
+    </div>
+
+    <button class="run-btn" style="background:var(--accent); color:var(--bg); border:none; padding:1rem; border-radius:6px; font-weight:700; width:100%; cursor:pointer" onclick="startSort()">SORT NOW</button>
+    <button onclick="resetArray()" style="background:transparent; border:1px solid var(--border); color:var(--muted); padding:0.8rem; margin-top:0.5rem; border-radius:6px; cursor:pointer; font-family:monospace; width:100%">Reload Random Array</button>
+  </aside>
+
+  <main class="stage">
+    <div class="viz-area" id="sort-canvas">
+        <!-- Bars -->
+    </div>
+  </main>
+</div>
+
+<script>
+  let arr = [];
+  let currentAlgo = 'bubble';
+  let animating = false;
+
+  function resetArray() {
+    arr = [];
+    for(let i=0; i<15; i++) {
+        arr.push(Math.floor(Math.random() * 80) + 10);
+    }
+    renderBars();
+  }
+
+  function renderBars(highlights = {}) {
+    const canvas = document.getElementById('sort-canvas');
+    canvas.innerHTML = '';
+    arr.forEach((v, i) => {
+        const bar = document.createElement('div');
+        bar.className = `sort-bar ${highlights[i] || ''}`;
+        bar.style.height = `${v * 3}px`;
+        bar.setAttribute('data-val', v);
+        canvas.appendChild(bar);
+    });
+  }
+
+  const delay = ms => new Promise(r => setTimeout(r, 100));
+
+  async function startSort() {
+    if(animating) return;
+    animating = true;
+    if(currentAlgo === 'bubble') await bubbleSort();
+    if(currentAlgo === 'selection') await selectionSort();
+    if(currentAlgo === 'insertion') await insertionSort();
+    animating = false;
+  }
+
+  async function bubbleSort() {
+    let n = arr.length;
+    for (let i = 0; i < n - 1; i++) {
+        for (let j = 0; j < n - i - 1; j++) {
+            renderBars({ [j]: 'comparing', [j+1]: 'comparing' });
+            await delay();
+            if (arr[j] > arr[j + 1]) {
+                renderBars({ [j]: 'swapping', [j+1]: 'swapping' });
+                await delay();
+                [arr[j], arr[j+1]] = [arr[j+1], arr[j]];
+            }
+        }
+    }
+    await finishSort();
+  }
+
+  async function selectionSort() {
+    let n = arr.length;
+    for (let i = 0; i < n; i++) {
+        let min_idx = i;
+        for (let j = i + 1; j < n; j++) {
+            renderBars({ [i]: 'comparing', [j]: 'comparing', [min_idx]: 'swapping' });
+            await delay();
+            if (arr[j] < arr[min_idx]) {
+                min_idx = j;
+            }
+        }
+        [arr[i], arr[min_idx]] = [arr[min_idx], arr[i]];
+    }
+    await finishSort();
+  }
+
+  async function insertionSort() {
+    let n = arr.length;
+    for (let i = 1; i < n; i++) {
+        let key = arr[i];
+        let j = i - 1;
+        while (j >= 0 && arr[j] > key) {
+            renderBars({ [j]: 'comparing', [j+1]: 'swapping' });
+            await delay();
+            arr[j + 1] = arr[j];
+            j = j - 1;
+        }
+        arr[j + 1] = key;
+        renderBars({ [j+1]: 'sorted' });
+        await delay();
+    }
+    await finishSort();
+  }
+
+  async function finishSort() {
+    renderBars();
+    let sortedHighlights = {};
+    for(let i=0; i<arr.length; i++) {
+        sortedHighlights[i] = 'sorted';
+        renderBars(sortedHighlights);
+        await new Promise(r => setTimeout(r, 50));
+    }
+  }
+
+  function setOp(op) {
+    currentAlgo = op;
+    document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`btn-${op}`).classList.add('active');
+  }
+
+  window.onload = resetArray;
+</script>
+</body>
+</html>

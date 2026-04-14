@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DSA Lab — Interactive Visualizer</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+    :root {
+      --bg: #0a0c10;
+      --surface: #111318;
+      --panel: #161a22;
+      --border: #252a35;
+      --accent: #00e5ff;
+      --accent2: #ff6b35;
+      --accent3: #a78bfa;
+      --text: #e8eaf0;
+      --muted: #6b7280;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated Background */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: 
+        linear-gradient(rgba(0,229,255,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,.03) 1px, transparent 1px);
+      background-size: 50px 50px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header {
+      position: relative; z-index: 10;
+      padding: 4rem 2rem 2rem;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 4.5rem;
+      font-weight: 800;
+      letter-spacing: -2px;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(to right, #fff, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--muted);
+      font-size: 1.1rem;
+      letter-spacing: 2px;
+    }
+
+    .container {
+      position: relative; z-index: 10;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .topic-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .topic-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-8px);
+      box-shadow: 0 12px 40px rgba(0, 229, 255, 0.1);
+      background: var(--panel);
+    }
+
+    .topic-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; width: 4px; height: 100%;
+      background: var(--accent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .topic-card:hover::before { opacity: 1; }
+
+    .topic-id {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    .topic-card h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .topic-card p {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .status {
+      margin-top: 1.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+    }
+
+    .dot.ready { background: #39d98a; box-shadow: 0 0 8px #39d98a; }
+    .dot.soon { background: #ffd166; }
+
+    /* Missing Topics Section */
+    .missing-header {
+      text-align: center;
+      padding: 4rem 2rem 1rem;
+      position: relative;
+      z-index: 10;
+    }
+    .missing-header h2 {
+      font-size: 2.5rem;
+      color: var(--accent2);
+      margin-bottom: 1rem;
+    }
+    
+    .missing-grid {
+      max-width: 1200px;
+      margin: 0 auto 4rem;
+      padding: 0 2rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 2rem;
+      position: relative;
+      z-index: 10;
+    }
+
+    .missing-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: all 0.3s;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+    .missing-card:hover { 
+        border-color: var(--accent2); 
+        transform: scale(1.02);
+        box-shadow: 0 10px 30px rgba(255, 107, 53, 0.1);
+    }
+    .missing-card h3 { 
+      font-size: 1.2rem; 
+      margin-bottom: 0.75rem; 
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .missing-card p {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .missing-card ul {
+      margin-top: 1rem;
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .missing-card li {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      background: #000;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    .advance-tag {
+        background: rgba(255, 107, 53, 0.1);
+        color: var(--accent2);
+        font-size: 0.55rem;
+        padding: 0.1rem 0.4rem;
+        border-radius: 3px;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 700;
+        text-transform: uppercase;
+        border: 1px solid var(--accent2);
+    }
+
+    /* Footer */
+    footer {
+      position: relative; z-index: 10;
+      text-align: center;
+      padding: 4rem 2rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .footer-love {
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: var(--text);
+        margin-bottom: 0.5rem;
+    }
+    .footer-desc {
+        color: var(--muted);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.8rem;
+    }
+    .heart { color: #ff4d6d; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>DSA LAB</h1>
+    <p>// MASTERING DATA STRUCTURES & ALGORITHMS</p>
+  </header>
+
+  <div class="container">
+    <a href="dsa_arrays.html" class="topic-card" style="--accent: #00e5ff;">
+      <div>
+        <span class="topic-id">01 / DATA STRUCTURE</span>
+        <h2>Arrays</h2>
+        <p>Contiguous memory, O(1) access, shifts on insertion/deletion.</p>
+      </div>
+      <div class="status">
+        <span class="dot ready"></span> ACTIVE MODULE
+      </div>
+    </a>
+
+    <a href="dsa_strings.html" class="topic-card" style="--accent: #ff6b35;">
+      <div>
+        <span class="topic-id">02 / DATA STRUCTURE</span>
+        <h2>Strings</h2>
+        <p>Sequence of characters, immutability, pattern matching.</p>
+      </div>
+      <div class="status">
+        <span class="dot ready"></span> ACTIVE MODULE
+      </div>
+    </a>
+
+    <a href="dsa_linked_list.html" class="topic-card" style="--accent: #a78bfa;">
+      <div>
+        <span class="topic-id">03 / DATA STRUCTURE</span>
+        <h2>Linked Lists</h2>
+        <p>Nodes and pointers, dynamic size, O(1) insertion at head.</p>
+      </div>
+      <div class="status">
+        <span class="dot ready"></span> ACTIVE MODULE
+      </div>
+    </a>
+
+    <a href="dsa_stack.html" class="topic-card" style="--accent: #39d98a;">
+      <div>
+        <span class="topic-id">04 / DATA STRUCTURE</span>
+        <h2>Stack</h2>
+        <p>LIFO principle. Push and Pop operations visualized.</p>
+      </div>
+      <div class="status">
+        <span class="dot ready"></span> ACTIVE MODULE
+      </div>
+    </a>
+
+    <a href="dsa_queue.html" class="topic-card" style="--accent: #ff4d6d;">
+      <div>
+        <span class="topic-id">05 / DATA STRUCTURE</span>
+        <h2>Queue</h2>
+        <p>FIFO principle. Enqueue and Dequeue operations.</p>
+      </div>
+      <div class="status">
+        <span class="dot ready"></span> ACTIVE MODULE
+      </div>
+    </a>
+
+    <a href="dsa_trees.html" class="topic-card" style="--accent: #ffd166;">
+      <div>
+        <span class="topic-id">06 / HIERARCHY</span>
+        <h2>Trees (BST)</h2>
+        <p>Hierarchical structures, recursion, logarithmic search.</p>
+      </div>
+      <div class="status">
+        <span class="dot ready"></span> ACTIVE MODULE
+      </div>
+    </a>
+
+    <a href="dsa_graphs.html" class="topic-card" style="--accent: #60a5fa;">
+      <div>
+        <span class="topic-id">07 / NETWORK</span>
+        <h2>Graphs (BFS/DFS)</h2>
+        <p>Interconnected nodes. Shortest paths and traversal.</p>
+      </div>
+      <div class="status">
+        <span class="dot ready"></span> ACTIVE MODULE
+      </div>
+    </a>
+
+    <a href="dsa_sorting.html" class="topic-card" style="--accent: #f472b6;">
+      <div>
+        <span class="topic-id">08 / ALGORITHMS</span>
+        <h2>Sorting</h2>
+        <p>Big O optimization. Bubble Sort and Selection Sort logic.</p>
+      </div>
+      <div class="status">
+        <span class="dot ready"></span> ACTIVE MODULE
+      </div>
+    </a>
+
+    <a href="dsa_binary_search.html" class="topic-card" style="--accent: #fbbf24;">
+      <div>
+        <span class="topic-id">09 / SEARCH</span>
+        <h2>Binary Search</h2>
+        <p>Divide and Conquer approach for sorted datasets.</p>
+      </div>
+      <div class="status">
+        <span class="dot ready"></span> ACTIVE MODULE
+      </div>
+    </a>
+
+    <a href="dsa_recursion.html" class="topic-card" style="--accent: #a78bfa;">
+      <div>
+        <span class="topic-id">10 / PATTERN</span>
+        <h2>Recursion</h2>
+        <p>Function calling itself. Call stack visualization.</p>
+      </div>
+      <div class="status">
+        <span class="dot ready"></span> ACTIVE MODULE
+      </div>
+    </a>
+
+    <a href="dsa_dp.html" class="topic-card" style="--accent: #39d98a;">
+      <div>
+        <span class="topic-id">11 / OPTIMIZATION</span>
+        <h2>Dynamic Prog.</h2>
+        <p>Solving complex problems using Memoization/Tabulation.</p>
+      </div>
+      <div class="status">
+        <span class="dot ready"></span> ACTIVE MODULE
+      </div>
+    </a>
+  </div>
+
+  <div class="missing-header">
+    <h2>🚀 🔥 Important Topics You're MISSING</h2>
+    <p style="color:var(--muted); font-family:'JetBrains Mono',monospace">LEVEL UP YOUR PREP WITH THESE KEY CONCEPTS</p>
+  </div>
+
+  <div class="missing-grid">
+    <a href="dsa_adv_trees.html" class="missing-card">
+      <h3>🧠 1. Advanced Trees <span class="advance-tag">ADVANCE TOP</span></h3>
+      <p>Beyond BST. Key for complex hierarchical problems.</p>
+      <ul>
+        <li>Binary Trees</li>
+        <li>Height & Diameter</li>
+        <li>LCA</li>
+        <li>AVL/Red-Black</li>
+      </ul>
+    </a>
+
+    <a href="dsa_heaps.html" class="missing-card">
+      <h3>🌳 2. Heaps <span class="advance-tag">ADVANCE TOP</span></h3>
+      <p>Essential for Top-K problems and Priority Queues.</p>
+      <ul>
+        <li>Min/Max Heap</li>
+        <li>Priority Queue</li>
+        <li>Scheduling</li>
+        <li>K-way Merge</li>
+      </ul>
+    </a>
+
+    <a href="dsa_hashing.html" class="missing-card">
+      <h3>🔗 3. Hashing <span class="advance-tag">ADVANCE TOP</span></h3>
+      <p>The foundation of fast lookup and frequency counting.</p>
+      <ul>
+        <li>HashMap</li>
+        <li>HashSet</li>
+        <li>Collision Handling</li>
+        <li>Frequency Maps</li>
+      </ul>
+    </a>
+
+    <a href="dsa_sliding_window.html" class="missing-card">
+      <h3>🔍 4. Sliding Window <span class="advance-tag">ADVANCE TOP</span></h3>
+      <p>Optimizing subarray and string problems from O(N²) to O(N).</p>
+      <ul>
+        <li>Fixed Window</li>
+        <li>Dynamic Window</li>
+        <li>Two Pointers</li>
+        <li>Kadane's</li>
+      </ul>
+    </a>
+
+    <a href="dsa_backtracking.html" class="missing-card">
+      <h3>🔁 5. Backtracking <span class="advance-tag">ADVANCE TOP</span></h3>
+      <p>Solving combinatorial problems by exploring all paths.</p>
+      <ul>
+        <li>N-Queens</li>
+        <li>Sudoku Solver</li>
+        <li>Permutations</li>
+        <li>Subsets</li>
+      </ul>
+    </a>
+
+    <a href="dsa_greedy.html" class="missing-card">
+      <h3>📊 6. Greedy Algorithms <span class="advance-tag">ADVANCE TOP</span></h3>
+      <p>Local optimization leading to global solutions.</p>
+      <ul>
+        <li>Activity Selection</li>
+        <li>Huffman Coding</li>
+        <li>Coin Change</li>
+        <li>Intervals</li>
+      </ul>
+    </a>
+
+    <a href="dsa_adv_graphs.html" class="missing-card">
+      <h3>🧩 7. Advanced Graphs <span class="advance-tag">ADVANCE TOP</span></h3>
+      <p>Mastering complex networks and dependencies.</p>
+      <ul>
+        <li>Dijkstra's</li>
+        <li>Topological Sort</li>
+        <li>Union-Find (DSU)</li>
+        <li>Kruskal's</li>
+      </ul>
+    </a>
+
+    <a href="dsa_bits.html" class="missing-card">
+      <h3>⚡ 8. Bit Manipulation <span class="advance-tag">ADVANCE TOP</span></h3>
+      <p>Low-level optimizations using binary logic.</p>
+      <ul>
+        <li>XOR Tricks</li>
+        <li>Bitmasking</li>
+        <li>Pow of 2</li>
+        <li>Set Bits</li>
+      </ul>
+    </a>
+
+    <a href="dsa_complexity.html" class="missing-card">
+        <h3>📐 9. Complexity <span class="advance-tag">ADVANCE TOP</span></h3>
+        <p>Big O, Big Theta, and Optimization Thinking.</p>
+        <ul>
+          <li>Master's Theorem</li>
+          <li>Amortized Time</li>
+          <li>Memory Layout</li>
+        </ul>
+      </a>
+  </div>
+
+  <footer>
+    <div class="footer-love">Made with <span class="heart">❤</span> by Srinivasan</div>
+    <div class="footer-desc">Designed for interview prep & deep understanding of fundamentals.</div>
+  </footer>
+
+</body>
+</html>

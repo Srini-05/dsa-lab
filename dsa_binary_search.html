@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DSA Visual Lab — Binary Search</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+    :root {
+      --bg: #0a0c10;
+      --surface: #111318;
+      --panel: #161a22;
+      --border: #252a35;
+      --accent: #f472b6;
+      --green: #39d98a;
+      --red: #ff4d6d;
+      --yellow: #ffd166;
+      --text: #e8eaf0;
+      --muted: #6b7280;
+    }
+
+    /* Reuse base styles */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: linear-gradient(rgba(244,114,182,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(244,114,182,.03) 1px, transparent 1px);
+      background-size: 40px 40px; pointer-events: none; z-index: 0;
+    }
+
+    header {
+      position: relative; z-index: 10;
+      padding: 2rem 2.5rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(180deg, rgba(244,114,182,.04) 0%, transparent 100%);
+    }
+    .dashboard-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.8rem 1.5rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      position: relative;
+      z-index: 100;
+    }
+    .dashboard-btn:hover {
+      border-color: var(--accent);
+      background: rgba(244, 114, 182, 0.1);
+      color: var(--accent);
+      box-shadow: 0 0 20px rgba(244, 114, 182, 0.2);
+    }
+    .badge { background: var(--accent); color: var(--bg); font-family: 'JetBrains Mono', monospace; font-size: .7rem; font-weight: 700; padding: .35rem .75rem; border-radius: 4px; }
+    header h1 { font-size: 2rem; font-weight: 800; }
+    header h1 span { color: var(--accent); }
+
+    .layout { display: grid; grid-template-columns: 340px 1fr; height: calc(100vh - 90px); }
+    .sidebar { border-right: 1px solid var(--border); height: calc(100vh - 90px); overflow-y: auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; background: var(--surface); scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+    .section-title { font-size: .65rem; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+    .concept-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; transition: border-color 0.2s; }
+    .concept-card:hover { border-color: var(--accent); }
+    .concept-card h3 { font-size: .9rem; font-weight: 700; color: var(--accent); margin-bottom: 0.75rem; }
+    .concept-card p { font-size: .8rem; color: #a1a1aa; line-height: 1.6; font-family: 'JetBrains Mono', monospace; }
+
+    .input-row { display: flex; gap: .5rem; margin-top: 0.5rem; }
+    .num-input { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: .5rem .75rem; border-radius: 6px; width: 100%; font-family: 'JetBrains Mono', monospace; }
+    .run-btn { background: var(--accent); color: var(--bg); border: none; padding: .7rem 1rem; border-radius: 6px; cursor: pointer; font-family: 'JetBrains Mono', monospace; font-weight: 700; width: 100%; margin-top: 0.5rem; }
+
+    .stage { padding: 2rem; display: flex; flex-direction: column; gap: 2rem; }
+    .viz-area { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 3rem; min-height: 250px; display: flex; align-items: center; justify-content: center; overflow-x: auto; }
+    
+    .search-row { display: flex; gap: 8px; }
+    .cell { width: 50px; height: 50px; background: var(--surface); border: 2px solid var(--border); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-weight: 700; position: relative; transition: all 0.4s; }
+    .cell.inactive { opacity: 0.2; transform: scale(0.9); }
+    .cell.high { border-color: var(--yellow); border-width: 3px; }
+    .cell.low { border-color: var(--accent); border-width: 3px; }
+    .cell.mid { border-color: var(--green); border-width: 3px; box-shadow: 0 0 15px var(--green); }
+    .cell.found { background: var(--green); color: var(--bg); }
+
+    .pointer-label { position: absolute; bottom: -25px; font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; color: var(--muted); white-space: nowrap; }
+
+    .log-area { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; }
+    #step-log { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--muted); }
+
+    .back-nav { position: fixed; top: 1rem; left: 1rem; text-decoration: none; color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div style="display:flex; align-items:center; gap:1.5rem">
+      <span class="badge">DSA 09</span>
+      <div>
+        <h1>⚡ <span>Binary Search</span> — Visual Lab</h1>
+      </div>
+    </div>
+    <a href="index.html" class="dashboard-btn">
+      <span>←</span> BACK TO DASHBOARD
+    </a>
+  </header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="concept-card">
+      <h3>📘 Divide & Conquer</h3>
+      <p>Requirement: <strong style="color:var(--accent)">Sorted Array</strong>. <br> Time Complexity: <strong style="color:var(--green)">O(log N)</strong>.</p>
+    </div>
+
+    <div class="concept-card" style="border-color: var(--yellow); background: rgba(255,209,102,0.05);">
+        <h3 style="color:var(--yellow)">🎓 Interview Playbook</h3>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:#d1d5db; line-height:1.5">
+          <p><strong>What:</strong> Efficient search algorithm by repeatedly halving the search space.</p>
+          <br>
+          <p><strong>Why:</strong> Massive performance gain over Linear Search. <code>O(log N)</code> means searching 1 billion items takes just ~30 steps!</p>
+          <br>
+          <p><strong>When:</strong> Searching in sorted arrays, Finding boundaries, Optimal value search (Binary Search on Answer).</p>
+        </div>
+    </div>
+    <div>
+      <p class="section-title">🎮 Operations</p>
+      <div class="op-buttons" style="display:flex; flex-direction:column; gap:0.4rem; margin-bottom:1rem">
+        <button class="op-btn active" id="btn-std" onclick="setOp('std')">Standard Binary Search</button>
+        <button class="op-btn" id="btn-first" onclick="setOp('first')">Find First Occurrence</button>
+        <button class="op-btn" id="btn-last" onclick="setOp('last')">Find Last Occurrence</button>
+      </div>
+      <p class="section-title">⚙ Input</p>
+      <div class="input-row">
+        <input type="number" id="inp-target" class="num-input" value="73" placeholder="Target">
+      </div>
+      <button class="run-btn" onclick="runSearch()">START SEARCH</button>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="viz-area" id="search-canvas">
+        <!-- Cells -->
+    </div>
+    
+    <div class="log-area">
+      <h4>// Process Log</h4>
+      <div id="step-log">Enter a target value and hit SEARCH...</div>
+    </div>
+  </main>
+</div>
+
+<script>
+  let arr = [12, 18, 25, 30, 42, 55, 61, 73, 73, 73, 88, 92]; // Added duplicates
+  let currentOp = 'std';
+  let animating = false;
+
+  function setOp(op) {
+    currentOp = op;
+    document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`btn-${op}`).classList.add('active');
+    if(op !== 'std') document.getElementById('inp-target').value = 73;
+  }
+
+  async function runSearch() {
+    if(animating) return;
+    animating = true;
+    if(currentOp === 'std') await startSearch();
+    else await startBoundarySearch(currentOp);
+    animating = false;
+  }
+
+  function renderArray(low = -1, high = -1, mid = -1, found = -1) {
+    const canvas = document.getElementById('search-canvas');
+    canvas.innerHTML = '';
+    const row = document.createElement('div');
+    row.className = 'search-row';
+
+    arr.forEach((v, i) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        if(low !== -1 && (i < low || i > high)) cell.classList.add('inactive');
+        if(i === low) cell.classList.add('low');
+        if(i === high) cell.classList.add('high');
+        if(i === mid) cell.classList.add('mid');
+        if(i === found) cell.classList.add('found');
+        
+        cell.innerHTML = `<span>${v}</span>`;
+        
+        let label = '';
+        if(i === low) label += 'LOW ';
+        if(i === high) label += 'HIGH ';
+        if(i === mid) label += 'MID ';
+        if(label) {
+            const l = document.createElement('div');
+            l.className = 'pointer-label';
+            l.textContent = label.trim();
+            cell.appendChild(l);
+        }
+
+        row.appendChild(cell);
+    });
+    canvas.appendChild(row);
+  }
+
+  const delay = ms => new Promise(r => setTimeout(r, 1000));
+
+  async function startSearch() {
+    if(animating) return;
+    animating = true;
+    const target = parseInt(document.getElementById('inp-target').value);
+    const logEl = document.getElementById('step-log');
+    logEl.innerHTML = '';
+
+    let low = 0;
+    let high = arr.length - 1;
+    let found = false;
+
+    while(low <= high) {
+        let mid = Math.floor((low + high) / 2);
+        renderArray(low, high, mid);
+        logEl.innerHTML += `<div>> Range [${low}, ${high}], Mid: index ${mid} (val: ${arr[mid]})</div>`;
+        await delay();
+
+        if(arr[mid] === target) {
+            renderArray(low, high, mid, mid);
+            logEl.innerHTML += `<div style="color:var(--green)">> FOUND ${target} at index ${mid}!</div>`;
+            found = true;
+            break;
+        } else if(arr[mid] < target) {
+            logEl.innerHTML += `<div>> ${arr[mid]} < ${target}, discarding left half.</div>`;
+            low = mid + 1;
+        } else {
+            logEl.innerHTML += `<div>> ${arr[mid]} > ${target}, discarding right half.</div>`;
+            high = mid - 1;
+        }
+        await delay();
+    }
+
+    if(!found) {
+        renderArray(low, high);
+        logEl.innerHTML += `<div style="color:var(--red)">> ${target} NOT FOUND in array.</div>`;
+    }
+    animating = false;
+  }
+
+  async function startBoundarySearch(type) {
+    const target = parseInt(document.getElementById('inp-target').value);
+    const logEl = document.getElementById('step-log');
+    logEl.innerHTML = '';
+    
+    let low = 0;
+    let high = arr.length - 1;
+    let res = -1;
+
+    while(low <= high) {
+        let mid = Math.floor((low + high) / 2);
+        renderArray(low, high, mid, res);
+        logEl.innerHTML += `<div>> Range [${low}, ${high}], Mid index ${mid}</div>`;
+        await delay();
+
+        if(arr[mid] === target) {
+            res = mid;
+            logEl.innerHTML += `<div style="color:var(--yellow)">> Candidate found at ${mid}. ${type === 'first' ? 'Searching left...' : 'Searching right...'}</div>`;
+            if(type === 'first') high = mid - 1;
+            else low = mid + 1;
+        } else if(arr[mid] < target) {
+            low = mid + 1;
+        } else {
+            high = mid - 1;
+        }
+        await delay();
+    }
+    
+    renderArray(-1, -1, -1, res);
+    if(res !== -1) logEl.innerHTML += `<div style="color:var(--green)">> FINAL ${type.toUpperCase()} OCCURRENCE: Index ${res}</div>`;
+    else logEl.innerHTML += `<div style="color:var(--red)">> Value not found.</div>`;
+  }
+
+  window.onload = () => renderArray();
+</script>
+</body>
+</html>
